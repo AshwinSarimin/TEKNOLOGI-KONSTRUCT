@@ -178,6 +178,16 @@ az storage container show \
   --auth-mode login
 ```
 
+#### Platform resource group
+
+Promise requests create their Azure resources in `teknologi-eur1-prd-platform-rg`
+(see `promises/*/example-request.yaml`). Create it once per subscription:
+
+```bash
+az group create --subscription e229909d-d13f-44aa-ae26-046922d181eb \
+  --name teknologi-eur1-prd-platform-rg --location westeurope
+```
+
 #### Azure KeyVault
 
 The Key Vault `teknologi-eur1-kv` will be used to store secrets
