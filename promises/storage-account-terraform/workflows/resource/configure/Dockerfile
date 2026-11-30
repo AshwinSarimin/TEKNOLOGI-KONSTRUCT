@@ -1,10 +1,12 @@
 # Stage 1: build the Go orchestrator binary
-FROM golang:1.21-alpine AS go-builder
+FROM --platform=$BUILDPLATFORM golang:1.21-alpine AS go-builder
+ARG TARGETOS=linux
+ARG TARGETARCH
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 COPY *.go ./
-RUN CGO_ENABLED=0 GOOS=linux go build -o pipeline .
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o pipeline .
 
 # Stage 2: extract the Terraform binary
 FROM hashicorp/terraform:1.7 AS terraform-source

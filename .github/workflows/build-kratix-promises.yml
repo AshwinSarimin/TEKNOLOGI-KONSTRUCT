@@ -12,6 +12,8 @@ on:
 
 env:
   REGISTRY: teknologieur1acr.azurecr.io
+  # amd64 for AKS, arm64 for k3d on Apple Silicon (Colima runs arm64 natively)
+  PLATFORMS: linux/amd64,linux/arm64
 
 permissions:
   id-token: write
@@ -74,15 +76,20 @@ jobs:
           tenant-id: ${{ secrets.TENANT_ID }}
           subscription-id: ${{ secrets.SUBSCRIPTION_ID }}
           enable-AzPSSession: true
+      - name: Set up QEMU (arm64 emulation for buildx)
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
       - name: Login to ACR
         run: az acr login --name ${{ env.REGISTRY }}
       - name: Build and Push Docker Image
         run: |
           cd promises/${{ matrix.promise }}/workflows/resource/configure
-          docker build \
+          docker buildx build --platform ${{ env.PLATFORMS }} --push \
             -t ${{ env.REGISTRY }}/kratix-${{ matrix.promise }}:${{ github.sha }} \
             .
-          docker push ${{ env.REGISTRY }}/kratix-${{ matrix.promise }}:${{ github.sha }}
       - name: Verify image in ACR
         run: |
           az acr repository show \
@@ -108,15 +115,20 @@ jobs:
           tenant-id: ${{ secrets.TENANT_ID }}
           subscription-id: ${{ secrets.SUBSCRIPTION_ID }}
           enable-AzPSSession: true
+      - name: Set up QEMU (arm64 emulation for buildx)
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
       - name: Login to ACR
         run: az acr login --name ${{ env.REGISTRY }}
       - name: Build and Push Shared Container
         run: |
           cd promises/shared/${{ matrix.container }}
-          docker build \
+          docker buildx build --platform ${{ env.PLATFORMS }} --push \
             -t ${{ env.REGISTRY }}/kratix-${{ matrix.container }}:${{ github.sha }} \
             .
-          docker push ${{ env.REGISTRY }}/kratix-${{ matrix.container }}:${{ github.sha }}
       - name: Verify image in ACR
         run: |
           az acr repository show \
