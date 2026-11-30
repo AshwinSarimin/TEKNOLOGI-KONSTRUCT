@@ -9,37 +9,35 @@ Complete setup of Kratix platform with ArgoCD, Backstage, Crossplane, and multi-
 **URLs**
 Kratix ArgoCD:   https://argocd.konstruct.teknologik8s.nl
 Workload ArgoCD: https://argocd.workload.teknologik8s.nl:9443
-Backstage:       http://backstage.localhost:8080
+Backstage:       https://backstage.konstruct.teknologik8s.nl
+REST API:        http://rest-api.localhost:8080
 
 ## Prerequisites
 
-✓ macOS with 
-  ✓ Orbstack: Used for the Docker Engine, k3d depends on it.
-  ✓ k3d: k3d creates k8s clusters as Docker containers, and OrbStack is the Docker engine.
-  ✓ Kubectl
-  ✓ ArgoCD CLI
-  ✓ GitHub CLI
+Any Apple Silicon MacBook. Konstruct runs as two k3d clusters (hub and workload)
+inside one Colima VM:
+
+- **Colima**: runs a Linux VM with the Docker engine. k3d needs a Docker engine.
+- **k3d**: creates k3s clusters as Docker containers in that VM.
+
+Give the Colima VM at least 6 CPUs and 8 GiB of memory (Konstruct uses about
+6 GiB; more if other clusters share the VM). Check the usage with
+`scripts/status.sh` once everything is running.
 
 ```bash
-# Install k3d
-brew install k3d
-
-# Install ArgoCD CLI
-brew install argocd
-
-# Install GitHub CLI
-brew install gh
+brew install colima docker k3d kubectl helm argocd gh azure-cli jq python3
 ```
 
 ## One-time Setup
 
 ### Resolve locally
 
-The URLs needs to resolve locally to the K3d ingress IP.
+The URLs need to resolve locally to the k3d load balancers on `127.0.0.1`.
 ```bash
 echo "127.0.0.1 argocd.konstruct.teknologik8s.nl" | sudo tee -a /etc/hosts
 echo "127.0.0.1 backstage.konstruct.teknologik8s.nl" | sudo tee -a /etc/hosts
 echo "127.0.0.1 argocd.workload.teknologik8s.nl" | sudo tee -a /etc/hosts
+echo "127.0.0.1 rest-api.localhost" | sudo tee -a /etc/hosts
 ```
 
 ### GitHub Action
@@ -320,7 +318,7 @@ The following secret data must be stored in Key Vault, so the External Secrets O
 ```bash
 KV_NAME="teknologi-eur1-kv"
 
-GITHUB_APP_PRIVATE_KEY_LOCATION="/Users/ashwin/Documents/teknologi-konstruct.2026-08-02.private-key.pem"
+GITHUB_APP_PRIVATE_KEY_LOCATION="" # path to the downloaded .pem file
 GITHUB_APP_CLIENT_SECRET=""
 GITHUB_APP_ID=""
 GITHUB_APP_INSTALLATION_ID=""
@@ -513,176 +511,99 @@ its old reservation until the above cleanup is complete.
 
 ## Clusters Bootstrap
 
-### Set variables
+All secrets come from Key Vault (see [KeyVault secrets](#keyvault-secrets)).
+Run the steps from the repository root.
+
+### Colima
+
+Colima forwards every port the VM listens on to all of the Mac's network
+interfaces. Keep them on `127.0.0.1` with a Lima override, once per Mac,
+before the first `colima start` (skip if the file already exists):
 
 ```bash
-HUB_CLUSTER_NAME="k3d-teknologi-hub-cluster"
-WORKLOAD_CLUSTER_NAME="k3d-teknologi-workload-cluster"
-HUB_CONFIG_NAME="k3d-k3d-teknologi-hub-cluster"
-WORKLOAD_CONFIG_NAME="k3d-k3d-teknologi-workload-cluster"
-
-REPO_PLATFORM_URL="https://github.com/AshwinSarimin/TEKNOLOGI-KONSTRUCT.git"
-GITHUB_APP_ID=""
-GITHUB_INSTALLATION_ID=""
-GITHUB_PRIVATE_KEY_LOCATION=""
-
-CLOUD_SP_CLIENT_ID=""
-CLOUD_SP_CLIENT_SECRET=""
-CLOUD_SP_TENANT_ID=""
+mkdir -p ~/.colima/_lima/_config
+cat > ~/.colima/_lima/_config/override.yaml <<'YAML'
+portForwards:
+  - guestIP: 0.0.0.0
+    guestIPMustBeZero: true
+    guestPortRange: [1, 65535]
+    hostIP: 127.0.0.1
+    proto: any
+YAML
 ```
 
-### k3d
+Start the VM. If Colima already runs for another project, reuse it and make
+sure it has the CPUs and memory from [Prerequisites](#prerequisites).
 
 ```bash
-# Create clusters
-k3d cluster create "$HUB_CLUSTER_NAME" --api-port 6550 --servers 1 -p "8080:80@loadbalancer" -p "443:443@loadbalancer" --k3s-arg '--kube-proxy-arg=proxy-mode=ipvs@server:*'
-k3d cluster create "$WORKLOAD_CLUSTER_NAME" --api-port 6551 --servers 1 -p "9080:80@loadbalancer" -p "9443:443@loadbalancer" --k3s-arg '--kube-proxy-arg=proxy-mode=ipvs@server:*'
-
-# Verify both contexts are available
-kubectl config get-contexts
+colima start --cpu 6 --memory 8 --disk 60 --kubernetes=false
+docker context show   # colima
 ```
 
-The `--k3s-arg` requests IPVS kube-proxy mode instead of the default iptables mode. This avoids avoids a known iptables DNAT/conntrack race on single-endpoint Services (e.g. the `kubernetes` service itself) that causes intermittent "connection refused errors on a pod's second-or-later connection to it.
-
-### ArgoCD
-
-#### Install on clusters
+### k3d clusters
 
 ```bash
-# Add Argo Helm repo
-helm repo add argo https://argoproj.github.io/argo-helm
-helm repo update
-
-# Install ArgoCD on hub cluster
-helm upgrade --install argocd argo/argo-cd \
-  --version 10.9.2 \
-  -n argocd \
-  --create-namespace \
-  --set 'server.extraArgs[0]=--insecure' \
-  -f tenants/platform/argocd/base/helm-values.yaml \
-  -f tenants/platform/argocd/overlays/dev/hub/helm-values.yaml \
-  --kube-context "$HUB_CONFIG_NAME"
-
-# Existing hub installation: apply changed ArgoCD Helm values with this upgrade
-# command too; argocd-configs only reconciles the Kustomize resources, not Helm.
-# The hub server cannot directly patch/delete workload objects through the UI.
-# Application sync/prune continues through the application-controller.
-
-kubectl wait --for=condition=available deployment/argocd-server \
-  -n argocd \
-  --timeout=120s \
-  --context "$HUB_CONFIG_NAME"
-
-# Install ArgoCD on workload cluster
-helm upgrade --install argocd argo/argo-cd \
-  -n argocd \
-  --create-namespace \
-  --set 'server.extraArgs[0]=--insecure' \
-  -f tenants/platform/argocd/base/helm-values.yaml \
-  -f tenants/platform/argocd/overlays/dev/workload/helm-values.yaml \
-  --kube-context "$WORKLOAD_CONFIG_NAME"
-
-kubectl wait --for=condition=available deployment/argocd-server \
-  -n argocd \
-  --timeout=120s \
-  --context "$HUB_CONFIG_NAME"
+scripts/k3d-up.sh
 ```
 
-> To reach the ArgoCD UI for now without Ingress, use port-forwarding:
-```bash
-kubectl port-forward svc/argocd-server -n argocd 8080:80 --context "$HUB_CONFIG_NAME"
-kubectl port-forward svc/argocd-server -n argocd 8081:80 --context "$WORKLOAD_CONFIG_NAME"
+Creates `k3d-teknologi-hub-cluster` (API 6550, HTTP 8080, HTTPS 443) and
+`k3d-teknologi-workload-cluster` (API 6551, HTTP 9080, HTTPS 9443), or starts
+them if they exist. Both use IPVS kube-proxy mode instead of iptables. This
+avoids an iptables DNAT/conntrack race on single-endpoint Services (e.g. the
+`kubernetes` service itself) that causes intermittent "connection refused"
+errors on a pod's second or later connection to it.
 
-# Admin password still works as a fallback even with SSO configured above. ESO needs to sync the argocd-entra-id secret before SSO login actually works, which happens later in the bootstrap.
-HUB_ARGO_PASSWORD=$(kubectl -n argocd get secret argocd-initial-admin-secret \
-  --context "$HUB_CONFIG_NAME" \
-  -o jsonpath="{.data.password}" | base64 -d)
-
-WORKLOAD_ARGO_PASSWORD=$(kubectl -n argocd get secret argocd-initial-admin-secret \
-  --context "$WORKLOAD_CONFIG_NAME" \
-  -o jsonpath="{.data.password}" | base64 -d)
-
-echo "Hub ArgoCD password: ${HUB_ARGO_PASSWORD}"
-echo "Workload ArgoCD password: ${WORKLOAD_ARGO_PASSWORD}"
-```
-
-#### Create GitHub credentials
+### Argo CD, credentials and root Applications
 
 ```bash
-# Hub cluster
-kubectl create secret generic github-app-creds \
-  -n argocd \
-  --context "$HUB_CONFIG_NAME" \
-  --from-literal=type=git \
-  --from-literal=url="$REPO_PLATFORM_URL" \
-  --from-literal=githubAppID="$GITHUB_APP_ID" \
-  --from-literal=githubAppInstallationID="$GITHUB_INSTALLATION_ID" \
-  --from-file=githubAppPrivateKey="$GITHUB_PRIVATE_KEY_LOCATION"
-
-kubectl label secret github-app-creds \
-  -n argocd \
-  --context "$HUB_CONFIG_NAME" \
-  argocd.argoproj.io/secret-type=repository
-
-# Workload cluster
-kubectl create secret generic github-app-creds \
-  -n argocd \
-  --context "$WORKLOAD_CONFIG_NAME" \
-  --from-literal=type=git \
-  --from-literal=url="$REPO_PLATFORM_URL" \
-  --from-literal=githubAppID="$GITHUB_APP_ID" \
-  --from-literal=githubAppInstallationID="$GITHUB_INSTALLATION_ID" \
-  --from-file=githubAppPrivateKey="$GITHUB_PRIVATE_KEY_LOCATION"
-
-kubectl label secret github-app-creds \
-  -n argocd \
-  --context "$WORKLOAD_CONFIG_NAME" \
-  argocd.argoproj.io/secret-type=repository
+az login --tenant 99f9af3a-fd8b-41ec-b487-483a0c562b5c
+scripts/bootstrap.sh
 ```
 
-### External Secrets Operator
+The script, on both clusters:
 
-#### Bootstrap ESO
+1. Shows the expiry dates of the `teknologi-konstruct-cloud` credentials.
+2. Installs Argo CD (chart `10.9.2`) with the base and per-cluster values.
+3. Creates the `github-app-creds` repository Secret from Key Vault.
+4. Creates `external-secrets/azure-kv-credentials`, the credential ESO uses to
+   reach Key Vault. Everything else syncs from Key Vault through ESO.
+5. Applies `bootstrap/k3d-teknologi-<hub|workload>-cluster.yaml`: the cluster
+   Secret with its `platform.*` labels and the root Application.
 
-Create secret to bootstrap ESO
-It's the credential ESO itself needs to connect to Key Vault. Everything else will sync automatically from here.
+Run it again after changing the Argo CD Helm values: `argocd-configs` only
+reconciles the Kustomize resources, not Helm. The hub server cannot patch or
+delete workload objects through the UI; sync and prune run through the
+application-controller.
+
+On a fresh workload cluster, Argo CD applies everything already in
+`TEKNOLOGI-KONSTRUCT-STATE` under `k3d-teknologi-workload-cluster/`, including
+Crossplane resources for Azure. Review that folder before bootstrapping.
+
+### Check
 
 ```bash
-# Bootstrap ESO on hub cluster
-kubectl create ns external-secrets --context "$HUB_CONFIG_NAME"
-
-kubectl create secret generic azure-kv-credentials \
-  --from-literal=clientId="$CLOUD_SP_CLIENT_ID" \
-  --from-literal=clientSecret="$CLOUD_SP_CLIENT_SECRET" \
-  --from-literal=tenantId="$CLOUD_SP_TENANT_ID" \
-  -n external-secrets \
-  --context "$HUB_CONFIG_NAME"
-
-# Bootstrap ESO on workload cluster
-kubectl create ns external-secrets --context "$WORKLOAD_CONFIG_NAME"
-
-kubectl create secret generic azure-kv-credentials \
-  --from-literal=clientId="$CLOUD_SP_CLIENT_ID" \
-  --from-literal=clientSecret="$CLOUD_SP_CLIENT_SECRET" \
-  --from-literal=tenantId="$CLOUD_SP_TENANT_ID" \
-  -n external-secrets \
-  --context "$WORKLOAD_CONFIG_NAME"
+scripts/status.sh
 ```
 
-### Hub cluster
+Shows Argo CD Applications, ExternalSecrets, Certificates, failing pods and
+node memory for both clusters. A full sync takes about 15 minutes.
 
-#### Bootstrap Cluster
+Argo CD UI without DNS, using the admin password as a fallback for Entra SSO
+(SSO works once ESO has synced `argocd-entra-id`):
 
 ```bash
-# Bootstrap
-kubectl apply -f bootstrap/k3d-teknologi-hub-cluster.yaml --context "$HUB_CONFIG_NAME"
+kubectl --context k3d-k3d-teknologi-hub-cluster -n argocd port-forward svc/argocd-server 8090:80
+kubectl --context k3d-k3d-teknologi-hub-cluster -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
 ```
 
-### Workload cluster
+For the workload cluster use `k3d-k3d-teknologi-workload-cluster` and port `8091`.
 
-#### Bootstrap cluster
+### After a reboot
 
 ```bash
-# Bootstrap
-kubectl apply -f bootstrap/k3d-teknologi-workload-cluster.yaml --context "$WORKLOAD_CONFIG_NAME"
+colima start
+scripts/k3d-up.sh
+scripts/status.sh
 ```
+
+To stop without deleting: `k3d cluster stop k3d-teknologi-hub-cluster k3d-teknologi-workload-cluster`.
