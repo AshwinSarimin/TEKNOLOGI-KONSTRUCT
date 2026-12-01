@@ -15,9 +15,10 @@ In scope: the hub cluster only, where Promises and requests live. Out of scope: 
 
 - Headlamp reuses the existing Entra app registration that Argo CD and Backstage use for sign-in (Ashwin's decision, 2026-12-01). It needs two additions:
   - the redirect URI `https://headlamp.konstruct.teknologik8s.nl/oidc-callback`;
-  - group claims (security groups) and the optional `email` claim. Argo CD and Backstage then also receive a `groups` claim; neither uses it.
+  - group claims and the optional `email` claim. Argo CD and Backstage then also receive a `groups` claim; neither uses it yet.
+- **Group claims: `groupMembershipClaims: SecurityGroup`.** The tenant is Entra ID Free, so the token cannot be limited to groups assigned to the app (that needs P1 or higher, as far as we know). The token therefore carries the object IDs of all security groups the user is in. Above 200 groups Entra replaces the list with an overage claim, which the API server does not resolve. That doesn't happen in this tenant; with P1, switch to `ApplicationGroup`.
+- Four security groups: `konstruct-platform-core`, `konstruct-product`, `konstruct-research`, `konstruct-commerce`. Ashwin is in platform-core. A test user in commerce shows the denial path.
 - **Accepted trade-off:** the hub API server trusts every token issued for this app, so Argo CD and Backstage hold tokens that are also valid on the Kubernetes API, with the user's own rights. If either service were compromised, those tokens could be used there. This is acceptable for the local PoC. It goes in Architecture.md "Known Production Gaps"; the production fix is a separate app registration for the API server.
-- Four Entra security groups: platform-core, product, research and commerce.
 - Hub API server flags, set by `scripts/k3d-up.sh`:
   - `oidc-issuer-url=https://login.microsoftonline.com/<tenant>/v2.0`
   - `oidc-client-id=<client ID of the existing Argo CD/Backstage app>`
@@ -43,6 +44,24 @@ In scope: the hub cluster only, where Promises and requests live. Out of scope: 
   - CREATE: `teknologi.io/request-owner` must equal `request.userInfo.username`.
   - UPDATE: the existing owner must equal the user, and the owner cannot change.
   - Owners from different channels stay separate (`backstage:…`, `rest-api:…`, `oidc:…`), matching the existing ownership design.
+
+## One source of team membership
+
+Entra groups bound to Kubernetes RoleBindings is the standard pattern, and it is how AKS with Entra integration works. After this change, though, the access layers still disagree on who is in which team:
+
+| Access layer | Identity | Team membership from | Enforced by |
+|---|---|---|---|
+| Backstage | Entra or GitHub sign-in | Backstage catalog (`backstage/catalog/groups.yaml`) | Backstage template visibility and permission policy; calls Kubernetes as `backstage/default` |
+| REST API | API key per caller ID | none (no team model) | Broker owner rule; calls Kubernetes as `rest-api/rest-api` |
+| kubectl | admin kubeconfig, or Entra after this change | Entra groups | Kubernetes RBAC and the owner policy |
+| Headlamp | Entra | Entra groups | Kubernetes RBAC and the owner policy |
+
+Membership is defined in two places (the Backstage catalog and Entra) and checked in two places (Backstage and Kubernetes), so the two can drift. Direction: Entra groups become the single source, and Kubernetes RBAC the single place that checks.
+
+1. **This change:** Entra groups, Kubernetes RBAC and the owner policy, for Headlamp and for kubectl with Entra.
+2. **Follow-up, Backstage:** ingest users and groups from Entra (Microsoft Graph catalog module, a new dependency) instead of `groups.yaml`, so template visibility uses the same groups. Then consider calling Kubernetes as the user (impersonation) instead of as the broad ServiceAccount, so Kubernetes RBAC decides for both layers.
+3. **Later, REST API:** map each caller ID to a team group, or replace API keys with Entra application tokens.
+4. **Until then:** a Ruby test compares the Team Model in the Promise RoleBindings with the Backstage template rules, so drift fails CI.
 
 ## Headlamp deployment
 
