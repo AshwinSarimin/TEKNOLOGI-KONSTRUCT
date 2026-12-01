@@ -9,18 +9,29 @@ backstage:
     pullPolicy: Always
     pullSecrets:
       - acr-credentials
+  # Startup takes about a minute on a small local node (all plugins and the
+  # catalog migration must finish before the liveness route answers). Allow up
+  # to 5 minutes before the kubelet restarts the container; liveness and
+  # readiness only start once the startup probe has passed.
+  startupProbe:
+    httpGet:
+      path: /.backstage/health/v1/liveness
+      port: 7007
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 30
   readinessProbe:
     httpGet:
       path: /healthcheck
       port: 7007
-    initialDelaySeconds: 30
     periodSeconds: 10
+    timeoutSeconds: 2
   livenessProbe:
     httpGet:
       path: /healthcheck
       port: 7007
-    initialDelaySeconds: 60
     periodSeconds: 15
+    timeoutSeconds: 2
     failureThreshold: 3
   containerPorts:
     backend: 7007
@@ -221,7 +232,7 @@ backstage:
       cpu: 100m
       memory: 256Mi
     limits:
-      cpu: 500m
+      cpu: "1"
       memory: 512Mi
 service:
   type: ClusterIP
