@@ -1,4 +1,6 @@
-FROM golang:1.21-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.21-alpine AS builder
+ARG TARGETOS=linux
+ARG TARGETARCH
 
 WORKDIR /app
 
@@ -7,7 +9,7 @@ RUN go mod download
 
 COPY pipeline.go .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o pipeline pipeline.go
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o pipeline pipeline.go
 
 FROM alpine:latest
 

@@ -381,7 +381,10 @@ Promise pipelines and the notify watcher use image digests recorded in
 binary until its digest is pinned in Git:
 
 1. Push the source commit and wait for **Build and push Kratix Promises to ACR**
-   to succeed at that exact commit. CI publishes commit-tagged images only.
+   to succeed at that exact commit. CI publishes commit-tagged images only,
+   each for `linux/amd64` (AKS) and `linux/arm64` (k3d on Apple Silicon). The
+   pinned digest is the multi-arch index, so every cluster pulls its own
+   architecture.
 2. Run `python3 scripts/pin_promise_images.py --commit <full-40-character-SHA>`.
    The script reads each commit-tagged digest from ACR and updates every Promise
    manifest, the notify-watcher Deployment, and the lock file.

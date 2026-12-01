@@ -11,6 +11,8 @@ on:
 
 env:
   REGISTRY: teknologieur1acr.azurecr.io
+  # amd64 for AKS, arm64 for k3d on Apple Silicon (Colima runs arm64 natively)
+  PLATFORMS: linux/amd64,linux/arm64
 
 permissions:
   id-token: write
@@ -59,19 +61,23 @@ jobs:
           subscription-id: ${{ secrets.SUBSCRIPTION_ID }}
           enable-AzPSSession: true
 
+      - name: Set up QEMU (arm64 emulation for buildx)
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
       - name: Login to ACR
         run: az acr login --name ${{ env.REGISTRY }}
 
       - name: Build and Push Docker Image
         working-directory: backstage/app
         run: |
-          docker build \
+          docker buildx build --platform ${{ env.PLATFORMS }} --push \
             -f packages/backend/Dockerfile \
             -t ${{ env.REGISTRY }}/backstage:${{ github.sha }} \
             -t ${{ env.REGISTRY }}/backstage:latest \
             .
-          docker push ${{ env.REGISTRY }}/backstage:${{ github.sha }}
-          docker push ${{ env.REGISTRY }}/backstage:latest
 
       - name: Verify image in ACR
         run: |
