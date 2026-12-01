@@ -272,12 +272,12 @@ az role assignment create \
 
 AUTH_SP=$(az ad app create \
   --display-name "$AUTHSPNAME" \
-  --web-redirect-uris "https://backstage.konstruct.teknologik8s.nl/api/auth/microsoft/handler/frame" "https://argocd.konstruct.teknologik8s.nl/auth/callback" "https://argocd.workload.teknologik8s.nl:9443/auth/callback" \
+  --web-redirect-uris "https://backstage.konstruct.teknologik8s.nl/api/auth/microsoft/handler/frame" "https://argocd.konstruct.teknologik8s.nl/auth/callback" "https://argocd.workload.teknologik8s.nl:9443/auth/callback" "https://headlamp.konstruct.teknologik8s.nl/oidc-callback" \
   --sign-in-audience AzureADMyOrg \
   --output json)
 
 # If this App Registration already exists (not a fresh create), add the redirect URIs instead of recreating it:
-# az ad app update --id "$AUTH_SP_CLIENT_ID" --web-redirect-uris "https://backstage.konstruct.teknologik8s.nl/api/auth/microsoft/handler/frame" "https://argocd.konstruct.teknologik8s.nl/auth/callback" "https://argocd.workload.teknologik8s.nl:9443/auth/callback"
+# az ad app update --id "$AUTH_SP_CLIENT_ID" --web-redirect-uris "https://backstage.konstruct.teknologik8s.nl/api/auth/microsoft/handler/frame" "https://argocd.konstruct.teknologik8s.nl/auth/callback" "https://argocd.workload.teknologik8s.nl:9443/auth/callback" "https://headlamp.konstruct.teknologik8s.nl/oidc-callback"
 
 az ad app permission add --id "$AUTH_SP_CLIENT_ID" \
   --api 00000003-0000-0000-c000-000000000000 \
