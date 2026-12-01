@@ -13,18 +13,19 @@ In scope: the hub cluster only, where Promises and requests live. Out of scope: 
 
 ## Identity and authentication
 
-- A new Entra app registration, `konstruct-kubernetes`, separate from the app that Argo CD and Backstage use. Tokens issued to Backstage then do not work against the Kubernetes API.
-  - Redirect URI: `https://headlamp.konstruct.teknologik8s.nl/oidc-callback`.
-  - Claims: group claims (security groups) and the optional `email` claim.
+- Headlamp reuses the existing Entra app registration that Argo CD and Backstage use for sign-in (Ashwin's decision, 2026-12-01). It needs two additions:
+  - the redirect URI `https://headlamp.konstruct.teknologik8s.nl/oidc-callback`;
+  - group claims (security groups) and the optional `email` claim. Argo CD and Backstage then also receive a `groups` claim; neither uses it.
+- **Accepted trade-off:** the hub API server trusts every token issued for this app, so Argo CD and Backstage hold tokens that are also valid on the Kubernetes API, with the user's own rights. If either service were compromised, those tokens could be used there. This is acceptable for the local PoC. It goes in Architecture.md "Known Production Gaps"; the production fix is a separate app registration for the API server.
 - Four Entra security groups: platform-core, product, research and commerce.
 - Hub API server flags, set by `scripts/k3d-up.sh`:
   - `oidc-issuer-url=https://login.microsoftonline.com/<tenant>/v2.0`
-  - `oidc-client-id=<konstruct-kubernetes>`
+  - `oidc-client-id=<client ID of the existing Argo CD/Backstage app>`
   - `oidc-username-claim=email`, `oidc-username-prefix=oidc:`
   - `oidc-groups-claim=groups`, `oidc-groups-prefix=oidc:`
 - Users appear as `oidc:<email>` and groups as `oidc:<group-object-id>`.
 - The client and tenant IDs are not secrets (Architecture.md, "Non-secret shared config"). They live in a committed ConfigMap that `k3d-up.sh` reads.
-- The client secret is stored in Key Vault as `platform-headlamp-client-secret`. ESO syncs it to the `headlamp` namespace.
+- No new Key Vault secret. ESO syncs the existing `platform-authentication-client-id` and `platform-authentication-client-secret` into the `headlamp` namespace, as it does for `argocd` and `backstage`.
 - k3d cannot change API server flags on an existing cluster, so the hub is recreated once. Check first that no Kratix requests are live.
 
 ## Authorization
