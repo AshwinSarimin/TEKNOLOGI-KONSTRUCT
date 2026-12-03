@@ -143,9 +143,9 @@ jobs:
   # Promise manifests and the notify-watcher Deployment on main. Argo CD rolls
   # it out; no manual step. Same idea as TEKNOLOGI-BOOKTRADER, but this repo's
   # main ruleset blocks GITHUB_TOKEN (personal repos cannot list GitHub Actions
-  # as a bypass), so the push uses a token of the dedicated GitHub App
-  # "teknologi-konstruct-image-tags" (Contents: write, this repo only), which is
-  # on the ruleset's bypass list (README: Releasing Promise pipeline images).
+  # as a bypass), so the push uses a token of the platform GitHub App
+  # TEKNOLOGI-KONSTRUCT (Contents: write), which is on the ruleset's bypass
+  # list (README: Releasing Promise pipeline images).
   update-image-tag:
     name: Update the image tag on main
     needs: [build-and-push, build-shared]
@@ -160,12 +160,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Get a token of the image-tag GitHub App
+      - name: Get a token of the platform GitHub App
         id: app-token
         uses: actions/create-github-app-token@v2
         with:
-          app-id: ${{ vars.IMAGE_TAG_APP_ID }}
-          private-key: ${{ secrets.IMAGE_TAG_APP_PRIVATE_KEY }}
+          app-id: ${{ vars.ACTION_GITHUB_APP_ID }}
+          private-key: ${{ secrets.ACTION_GITHUB_PRIVATE_KEY }}
+          # Only this repo (the default) and only Contents: write, although the
+          # app itself also has other permissions and repos.
+          permission-contents: write
       - name: Set the tag in the manifests and commit it to main
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
