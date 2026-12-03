@@ -1,7 +1,8 @@
 # Read-only rights for people who sign in with Entra ID (Headlamp, or kubectl
 # with an Entra token). The hub API server maps the token's groups claim to
 # "oidc:<group object ID>" (scripts/k3d-up.sh). Request rights per team come
-# with the owner policy in a later change; nobody gets delete rights.
+# with the owner policy in a later change. Platform Core is the exception: it
+# gets cluster-admin (below).
 #
 # Headlamp's own ServiceAccount is deliberately NOT bound here: every call
 # Headlamp makes uses the signed-in user's token (helm-values.yaml turns the
@@ -75,3 +76,22 @@ subjects:
 - kind: Group
   apiGroup: rbac.authorization.k8s.io
   name: "oidc:e09d0b83-07d9-405b-b9de-ee6b79478fe9" # konstruct-commerce
+---
+# Platform Core administers the platform, so it gets full rights on the hub in
+# Headlamp and kubectl (Ashwin's decision, 2026-12-03). Accepted risk for this
+# local PoC: the API server accepts every token issued for the shared Entra
+# app, so a token held by Argo CD or Backstage for a Platform Core member is
+# also cluster-admin here. Production fix: a separate Entra app for the API
+# server (Architecture.md, Known Production Gaps).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cluster-admin-konstruct-platform-core
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+- kind: Group
+  apiGroup: rbac.authorization.k8s.io
+  name: "oidc:f9863138-c260-46b4-bd2e-6f1525df9b15" # konstruct-platform-core
