@@ -579,6 +579,14 @@ avoids an iptables DNAT/conntrack race on single-endpoint Services (e.g. the
 `kubernetes` service itself) that causes intermittent "connection refused"
 errors on a pod's second or later connection to it.
 
+The k3s server on each cluster runs with Go memory limits (`GOGC`,
+`GOMEMLIMIT`, set at the top of `scripts/k3d-up.sh`). These also apply only
+at create: recreate a cluster to change them. Check memory with:
+
+```bash
+docker stats --no-stream k3d-k3d-teknologi-hub-cluster-server-0 k3d-k3d-teknologi-workload-cluster-server-0
+```
+
 The hub API server also accepts Entra ID tokens of the
 `teknologi-konstruct-authentication` app (issuer and client ID from
 `tenants/platform/headlamp/base/configs/oidc-config.yaml`). k3d sets these flags
