@@ -8,6 +8,7 @@ class KonstructReaderTest < Minitest::Test
   RBAC = File.join(ROOT, 'tenants/platform/konstruct-reader/base/configs/rbac.yaml')
   READ = %w[get list watch].freeze
   EMBEDS_SECRETS = %w[kubernetes.crossplane.io kubernetes.m.crossplane.io].freeze
+  CONFIGS_ONLY = %w[providerconfigs providerconfigusages clusterproviderconfigs].freeze
 
   def resources
     @resources ||= YAML.load_stream(File.read(RBAC)).compact
@@ -19,7 +20,10 @@ class KonstructReaderTest < Minitest::Test
     role.fetch('rules').each do |rule|
       assert_empty rule.fetch('verbs') - READ, "write verb in #{rule.inspect}"
       groups = rule.fetch('apiGroups')
-      assert_empty groups & EMBEDS_SECRETS, "group that embeds Secrets in #{rule.inspect}"
+      unless (groups & EMBEDS_SECRETS).empty?
+        assert_empty groups - EMBEDS_SECRETS, "mixed rule #{rule.inspect}"
+        assert_empty rule.fetch('resources') - CONFIGS_ONLY, "Objects that embed Secrets in #{rule.inspect}"
+      end
       refute_includes groups, '*'
       if groups.include?('')
         assert_empty rule.fetch('resources') & %w[secrets *], "core Secrets in #{rule.inspect}"
