@@ -50,14 +50,24 @@ The certificates come from Let's Encrypt staging, so browsers warn once and
 All apps are reachable from other devices on the same network (wifi), through
 the Mac that runs the clusters.
 
-1. On the cluster Mac, Colima forwards ports on all addresses, not only
-   localhost. In `~/.colima/default/colima.yaml`:
+1. On the cluster Mac, Lima (inside Colima) forwards the four app ports to
+   every address of the Mac. Put these rules in
+   `~/.colima/_lima/_config/override.yaml` (create it if missing). If that
+   file already has `portForwards` rules, for example one that keeps every
+   port on `127.0.0.1`, put these four first: Lima uses the first rule that
+   matches. The Kubernetes API ports (6550, 6551) stay on `127.0.0.1`.
    ```yaml
-   network:
-     hostAddresses: true
+   portForwards:
+     - {guestIP: 0.0.0.0, guestIPMustBeZero: true, guestPort: 443,  hostIP: 0.0.0.0, proto: tcp}
+     - {guestIP: 0.0.0.0, guestIPMustBeZero: true, guestPort: 8080, hostIP: 0.0.0.0, proto: tcp}
+     - {guestIP: 0.0.0.0, guestIPMustBeZero: true, guestPort: 9443, hostIP: 0.0.0.0, proto: tcp}
+     - {guestIP: 0.0.0.0, guestIPMustBeZero: true, guestPort: 9080, hostIP: 0.0.0.0, proto: tcp}
    ```
-   Then `colima restart` (this restarts every cluster in the VM). macOS may ask
-   once to allow incoming connections: allow it.
+   Then restart the VM with `colima stop` and `colima start` (this restarts
+   every cluster in it). Check with
+   `lsof -nP -iTCP:443,8080,9080,9443 -sTCP:LISTEN`: each port shows
+   `*:<port>`. macOS may ask once to allow incoming connections: allow it.
+   Colima's `network.hostAddresses` setting is not enough on its own.
 2. Find the Mac's address: `ipconfig getifaddr en0`. Give the Mac a fixed
    address in the router (DHCP reservation), or the next step has to be redone
    whenever the address changes.
