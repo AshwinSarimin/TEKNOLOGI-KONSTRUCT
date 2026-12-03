@@ -67,7 +67,7 @@ The extension lives at `promises/application/extension/konstruct-azure-v1alpha1.
   - failures: unknown kind, unknown extension, missing or duplicate env name, duplicate kind;
   - name parity with team-onboarding vectors;
   - rendered Deployment env.
-- `go vet`, `kubectl kustomize promises/application`, the Ruby tests, and `pin_promise_images.py` after CI.
+- `go vet`, `kubectl kustomize promises/application`, the Ruby tests, and the image tag commit by CI after the merge.
 - **Live** (needs `teknologi-eur1-prd-platform-rg`):
   - a request with both conditions leads to XRs Ready in Azure, the app pod running with the right env vars, and Slack "accepted" and "live";
   - an unknown kind is refused with a clear message;

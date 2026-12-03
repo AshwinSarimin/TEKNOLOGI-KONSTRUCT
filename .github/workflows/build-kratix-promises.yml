@@ -9,6 +9,9 @@ on:
       - 'promises/*/workflows/**'
       - 'promises/shared/**'
       - '.github/workflows/build-kratix-promises.yml'
+      - '.github/scripts/set-image-tag.py'
+      - '.github/scripts/commit-image-tag.sh'
+  workflow_dispatch: {}
 
 env:
   REGISTRY: teknologieur1acr.azurecr.io
@@ -135,3 +138,26 @@ jobs:
             --name teknologieur1acr \
             --image kratix-${{ matrix.container }}:${{ github.sha }} \
             --query digest --output tsv
+
+  # Same as TEKNOLOGI-BOOKTRADER: after every image built, commit the new tag
+  # (the full commit SHA) into the Promise manifests and the notify-watcher
+  # Deployment on main. Argo CD rolls it out; no manual step.
+  update-image-tag:
+    name: Update the image tag on main
+    needs: [build-and-push, build-shared]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: image-tag-main
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set the tag in the manifests and commit it to main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: .github/scripts/commit-image-tag.sh "$COMMIT_SHA"
