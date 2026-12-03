@@ -1,0 +1,15 @@
+# Same ClusterIssuer and DNS-01 solver as Backstage
+# (tenants/platform/backstage/base/configs/certificate.yaml). Local resolution
+# comes from the /etc/hosts line in the README.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: headlamp-tls
+  namespace: headlamp
+spec:
+  secretName: headlamp-tls
+  dnsNames:
+    - headlamp.konstruct.teknologik8s.nl
+  issuerRef:
+    name: letsencrypt-staging
+    kind: ClusterIssuer

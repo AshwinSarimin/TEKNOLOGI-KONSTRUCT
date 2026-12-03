@@ -1,0 +1,46 @@
+# Headlamp chart 0.46.0 (appsets/base/tenant-platform-controllers.yaml).
+# Sign-in with Entra ID; every API call uses the signed-in user's token.
+
+# The chart binds its ServiceAccount to cluster-admin by default. Off: Headlamp
+# itself has no rights in the cluster.
+clusterRoleBinding:
+  create: false
+
+config:
+  inCluster: true
+  oidc:
+    secret:
+      create: false
+    # The env vars come from the ESO-managed Secret "oidc"
+    # (configs/oidc.yaml).
+    externalSecret:
+      enabled: true
+      name: oidc
+      hasScopes: true
+    # Non-empty so the chart passes -oidc-callback-url; the value itself comes
+    # from OIDC_CALLBACK_URL in the Secret.
+    callbackURL: "https://headlamp.konstruct.teknologik8s.nl/oidc-callback"
+
+# Pod Security Standards (restricted), enforced on the namespace.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 100
+  runAsGroup: 101
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  runAsNonRoot: true
+  privileged: false
+  runAsUser: 100
+  runAsGroup: 101
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
