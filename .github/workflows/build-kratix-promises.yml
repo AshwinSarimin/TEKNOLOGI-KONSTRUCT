@@ -151,6 +151,8 @@ jobs:
     needs: [build-and-push, build-shared]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # The app ID variable and private key secret are prd environment values.
+    environment: prd
     concurrency:
       group: image-tag-main
       cancel-in-progress: false
