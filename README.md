@@ -620,6 +620,22 @@ On a fresh workload cluster, Argo CD applies everything already in
 `TEKNOLOGI-KONSTRUCT-STATE` under `k3d-teknologi-workload-cluster/`, including
 Crossplane resources for Azure. Review that folder before bootstrapping.
 
+### Read-only kubeconfig for the Konstruct agent
+
+Argo CD creates the ServiceAccount `kube-system/konstruct-reader` on both
+clusters (`tenants/platform/konstruct-reader`: the `view` role plus read on the
+platform's API groups, no Secrets). Build its kubeconfig with your admin
+kubeconfig, after `bootstrap.sh` has synced, after every cluster recreate and
+before the one-year token expires:
+
+```bash
+scripts/konstruct-reader-kubeconfig.sh
+```
+
+It writes `~/.kube/konstruct-reader.yaml` (mode 600) with the same context
+names as the admin contexts, and refuses to write it if the reader can list
+Secrets.
+
 ### Check
 
 ```bash

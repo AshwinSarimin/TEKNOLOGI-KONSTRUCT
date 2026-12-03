@@ -80,6 +80,20 @@ spec:
           - component: external-secrets
             namespace: external-secrets
 
+  # Konstruct agent's read-only identity — clusters with
+  # platform.konstruct-reader: "true". RBAC only; the token and kubeconfig come
+  # from scripts/konstruct-reader-kubeconfig.sh.
+  - matrix:
+      generators:
+      - clusters:
+          selector:
+            matchLabels:
+              platform.konstruct-reader: "true"
+      - list:
+          elements:
+          - component: konstruct-reader
+            namespace: kube-system
+
   # notify-watcher — clusters with platform.notify-watcher: "true". Persistent
   # Deployment that watches X* composite resources for Ready transitions and posts
   # to Slack; deliberately its own component, not part of Crossplane's config tree
