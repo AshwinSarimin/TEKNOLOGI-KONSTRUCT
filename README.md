@@ -402,23 +402,18 @@ it out. No manual step.
 - If a build fails, no tag is committed and the previous images stay.
 - Roll back by reverting the tag commit.
 - The job pushes to `main` with a token of the GitHub App
-  `teknologi-konstruct-image-tags`. The `main` ruleset blocks the workflow's
-  own token, and a personal repo cannot add GitHub Actions to the bypass list.
+  TEKNOLOGI-KONSTRUCT (see "Github App"; it already has Contents: Read and
+  write on this repo). The `main` ruleset blocks the workflow's own token, and
+  a personal repo cannot add GitHub Actions to the bypass list.
 
-One-time setup of that app:
+One-time setup:
 
-1. GitHub → Settings → Developer settings → GitHub Apps → New GitHub App:
-   name `teknologi-konstruct-image-tags`, homepage the repo URL, Webhook off,
-   Repository permissions → Contents: **Read and write** (nothing else),
-   "Only on this account".
-2. Generate a private key (a `.pem` download), then Install App → only
-   `TEKNOLOGI-KONSTRUCT`.
-3. Repo → Settings → Secrets and variables → Actions:
-   - Variables: `IMAGE_TAG_APP_ID` = the App ID (from the app's General page).
-   - Secrets: `IMAGE_TAG_APP_PRIVATE_KEY` = the whole `.pem` file. Then
-     delete the local `.pem`.
-4. Repo → Settings → Rules → `main` → Bypass list → Add bypass →
-   `teknologi-konstruct-image-tags`, mode **Always**.
+1. Repo → Settings → Secrets and variables → Actions:
+   - Variables: `ACTION_GITHUB_APP_ID` = the App ID of TEKNOLOGI-KONSTRUCT.
+   - Secrets: `ACTION_GITHUB_PRIVATE_KEY` = a private key of that app (the
+     whole `.pem` file).
+2. Repo → Settings → Rules → `main` → Bypass list → Add bypass →
+   TEKNOLOGI-KONSTRUCT, mode **Always**.
 
 ### REST API caller credentials and request ownership
 
