@@ -401,9 +401,24 @@ it out. No manual step.
   (`workflow_dispatch`).
 - If a build fails, no tag is committed and the previous images stay.
 - Roll back by reverting the tag commit.
-- The job pushes to `main` as `github-actions[bot]`: the `main` ruleset must
-  let the GitHub Actions app bypass the pull request rule, as in
-  TEKNOLOGI-BOOKTRADER.
+- The job pushes to `main` with a token of the GitHub App
+  `teknologi-konstruct-image-tags`. The `main` ruleset blocks the workflow's
+  own token, and a personal repo cannot add GitHub Actions to the bypass list.
+
+One-time setup of that app:
+
+1. GitHub → Settings → Developer settings → GitHub Apps → New GitHub App:
+   name `teknologi-konstruct-image-tags`, homepage the repo URL, Webhook off,
+   Repository permissions → Contents: **Read and write** (nothing else),
+   "Only on this account".
+2. Generate a private key (a `.pem` download), then Install App → only
+   `TEKNOLOGI-KONSTRUCT`.
+3. Repo → Settings → Secrets and variables → Actions:
+   - Variables: `IMAGE_TAG_APP_ID` = the App ID (from the app's General page).
+   - Secrets: `IMAGE_TAG_APP_PRIVATE_KEY` = the whole `.pem` file. Then
+     delete the local `.pem`.
+4. Repo → Settings → Rules → `main` → Bypass list → Add bypass →
+   `teknologi-konstruct-image-tags`, mode **Always**.
 
 ### REST API caller credentials and request ownership
 

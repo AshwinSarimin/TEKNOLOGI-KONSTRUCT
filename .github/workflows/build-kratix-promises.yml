@@ -139,9 +139,13 @@ jobs:
             --image kratix-${{ matrix.container }}:${{ github.sha }} \
             --query digest --output tsv
 
-  # Same as TEKNOLOGI-BOOKTRADER: after every image built, commit the new tag
-  # (the full commit SHA) into the Promise manifests and the notify-watcher
-  # Deployment on main. Argo CD rolls it out; no manual step.
+  # After every image built, commit the new tag (the full commit SHA) into the
+  # Promise manifests and the notify-watcher Deployment on main. Argo CD rolls
+  # it out; no manual step. Same idea as TEKNOLOGI-BOOKTRADER, but this repo's
+  # main ruleset blocks GITHUB_TOKEN (personal repos cannot list GitHub Actions
+  # as a bypass), so the push uses a token of the dedicated GitHub App
+  # "teknologi-konstruct-image-tags" (Contents: write, this repo only), which is
+  # on the ruleset's bypass list (README: Releasing Promise pipeline images).
   update-image-tag:
     name: Update the image tag on main
     needs: [build-and-push, build-shared]
@@ -151,13 +155,23 @@ jobs:
       group: image-tag-main
       cancel-in-progress: false
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Get a token of the image-tag GitHub App
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.IMAGE_TAG_APP_ID }}
+          private-key: ${{ secrets.IMAGE_TAG_APP_PRIVATE_KEY }}
       - name: Set the tag in the manifests and commit it to main
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BOT_NAME: ${{ steps.app-token.outputs.app-slug }}[bot]
           COMMIT_SHA: ${{ github.sha }}
-        run: .github/scripts/commit-image-tag.sh "$COMMIT_SHA"
+        run: |
+          BOT_ID="$(gh api "/users/${BOT_NAME}" --jq .id)"
+          export BOT_EMAIL="${BOT_ID}+${BOT_NAME}@users.noreply.github.com"
+          .github/scripts/commit-image-tag.sh "$COMMIT_SHA"
