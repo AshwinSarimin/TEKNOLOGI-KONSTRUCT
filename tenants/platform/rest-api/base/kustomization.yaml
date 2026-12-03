@@ -7,4 +7,5 @@ resources:
   - configs/api-key.yaml
   - configs/deployment.yaml
   - configs/ingress.yaml
+  - configs/certificate.yaml
   - configs/networkpolicy.yaml

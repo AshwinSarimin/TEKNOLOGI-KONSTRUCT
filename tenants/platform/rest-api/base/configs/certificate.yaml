@@ -1,0 +1,16 @@
+# Same ClusterIssuer and DNS-01 solver as Backstage and Headlamp. A real
+# hostname instead of rest-api.localhost, so other devices on the network can
+# reach the API (browsers and most clients always resolve *.localhost to
+# themselves), and over HTTPS, because callers send their API key.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: rest-api-tls
+  namespace: rest-api
+spec:
+  secretName: rest-api-tls
+  dnsNames:
+    - rest-api.konstruct.teknologik8s.nl
+  issuerRef:
+    name: letsencrypt-staging
+    kind: ClusterIssuer
