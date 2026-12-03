@@ -675,7 +675,8 @@ For the workload cluster use `k3d-k3d-teknologi-workload-cluster` and port `8091
 
 Headlamp: `https://headlamp.konstruct.teknologik8s.nl`, sign in with Entra ID.
 Members of the `konstruct-*` groups can view Promises and the requests in
-`kratix-workloads`; requesting comes in a later change.
+`kratix-workloads`; requesting comes in a later change. Members of
+`konstruct-platform-core` are cluster-admin on the hub.
 
 ### After a reboot
 
