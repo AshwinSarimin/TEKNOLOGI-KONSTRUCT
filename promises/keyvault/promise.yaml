@@ -187,7 +187,7 @@ spec:
           - name: acr-credentials
           containers:
           - name: configure-keyvault
-            image: teknologieur1acr.azurecr.io/kratix-keyvault:c53ba7b68c9a34026baf4fcee68bf522aa5feaee
+            image: teknologieur1acr.azurecr.io/kratix-keyvault:010aa23847be885b4d6392c370c41994133dab2d
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:
@@ -204,12 +204,12 @@ spec:
                   name: platform-config
                   key: azureTenantId
           - name: ownership-gate
-            image: teknologieur1acr.azurecr.io/kratix-ownership:c53ba7b68c9a34026baf4fcee68bf522aa5feaee
+            image: teknologieur1acr.azurecr.io/kratix-ownership:010aa23847be885b4d6392c370c41994133dab2d
             imagePullPolicy: Always
           # Stage 1: posts "request accepted" to Slack. "Resource live" is handled
           # separately by the persistent notify-watcher Deployment on the workload cluster.
           - name: notify
-            image: teknologieur1acr.azurecr.io/kratix-notify:c53ba7b68c9a34026baf4fcee68bf522aa5feaee
+            image: teknologieur1acr.azurecr.io/kratix-notify:010aa23847be885b4d6392c370c41994133dab2d
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:

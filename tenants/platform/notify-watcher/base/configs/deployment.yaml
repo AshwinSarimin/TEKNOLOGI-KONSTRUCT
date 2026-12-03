@@ -24,7 +24,7 @@ spec:
       - name: acr-credentials
       containers:
       - name: notify-watcher
-        image: teknologieur1acr.azurecr.io/kratix-notify:c53ba7b68c9a34026baf4fcee68bf522aa5feaee
+        image: teknologieur1acr.azurecr.io/kratix-notify:010aa23847be885b4d6392c370c41994133dab2d
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
