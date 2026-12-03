@@ -408,10 +408,12 @@ it out. No manual step.
 
 One-time setup:
 
-1. Repo → Settings → Secrets and variables → Actions:
-   - Variables: `ACTION_GITHUB_APP_ID` = the App ID of TEKNOLOGI-KONSTRUCT.
-   - Secrets: `ACTION_GITHUB_PRIVATE_KEY` = a private key of that app (the
-     whole `.pem` file).
+1. Repo → Settings → Environments → `prd` (the environment the build jobs
+   already use):
+   - Environment variable `ACTION_GITHUB_APP_ID` = the App ID of
+     TEKNOLOGI-KONSTRUCT.
+   - Environment secret `ACTION_GITHUB_PRIVATE_KEY` = a private key of that
+     app (the whole `.pem` file).
 2. Repo → Settings → Rules → `main` → Bypass list → Add bypass →
    TEKNOLOGI-KONSTRUCT, mode **Always**.
 
