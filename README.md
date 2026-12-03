@@ -389,23 +389,21 @@ rm "$REST_API_KEYS_FILE"
 
 ### Releasing Promise pipeline images
 
-Promise pipelines and the notify watcher use image digests recorded in
-`release/promise-images.json`. A source change does not deploy a new pipeline
-binary until its digest is pinned in Git:
+Promise pipelines and the notify watcher use images tagged with the commit SHA
+they were built from. **Build and push Kratix Promises to ACR** builds every
+image for `linux/amd64` (AKS) and `linux/arm64` (k3d on Apple Silicon) on each
+push to `main` that changes Promise pipeline source. When all images are
+built, its last job commits the new tag into every `promises/*/promise.yaml`
+and the notify-watcher Deployment on `main` (`[skip ci]`), and Argo CD rolls
+it out. No manual step.
 
-1. Push the source commit and wait for **Build and push Kratix Promises to ACR**
-   to succeed at that exact commit. CI publishes commit-tagged images only,
-   each for `linux/amd64` (AKS) and `linux/arm64` (k3d on Apple Silicon). The
-   pinned digest is the multi-arch index, so every cluster pulls its own
-   architecture.
-2. Run `python3 scripts/pin_promise_images.py --commit <full-40-character-SHA>`.
-   The script reads each commit-tagged digest from ACR and updates every Promise
-   manifest, the notify-watcher Deployment, and the lock file.
-3. Review the image changes, commit and push them, then verify that ArgoCD
-   synced that pin commit and the running Pod image IDs match the recorded
-   digests. Keep the previous pins if the image build fails.
-
-The pin command requires Azure CLI access to the `Teknologi` subscription.
+- To rebuild without a source change, run the workflow from the Actions tab
+  (`workflow_dispatch`).
+- If a build fails, no tag is committed and the previous images stay.
+- Roll back by reverting the tag commit.
+- The job pushes to `main` as `github-actions[bot]`: the `main` ruleset must
+  let the GitHub Actions app bypass the pull request rule, as in
+  TEKNOLOGI-BOOKTRADER.
 
 ### REST API caller credentials and request ownership
 

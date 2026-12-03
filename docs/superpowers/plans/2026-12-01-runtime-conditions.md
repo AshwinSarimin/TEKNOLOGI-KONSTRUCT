@@ -24,7 +24,6 @@
 - `promises/application/workflows/resource/configure/{main.go,profile.go,profile_test.go,azure_name.go,azure_name_test.go,xrs.go,xrs_test.go,go.mod,Dockerfile}`
 - `appsets/hub/kratix-promises.yaml` (if Promises are listed there)
 - `.github/workflows/build-kratix-promises.yml` (matrix)
-- `scripts/pin_promise_images.py` (MANIFESTS and IMAGES)
 - `tenants/platform/kratix/base/configs/workload/request-owner-policy.yaml` (add the kind)
 
 - [ ] **Step 1: Write the extension YAML** with the kinds and interface types from the spec, and `env` properties `url` and `name`.
@@ -37,9 +36,9 @@
 - [ ] **Step 6: Write `promise.yaml`.**
   - The CRD from the spec.
   - Destination selectors, like the other Promises.
-  - Pipelines: configure-application, then the ownership gate, then notify, with images pinned by digest after CI.
+  - Pipelines: configure-application, then the ownership gate, then notify. Images use the commit-SHA tag that CI commits to main (`.github/scripts/commit-image-tag.sh`).
 - [ ] **Step 7:** Write `rbac.yaml`: the `application-requester` ClusterRole and bindings for the brokers and the platform-core group.
-- [ ] **Step 8:** Add the Promise to the CI matrix and to the pin script. Add `applicationrequests` to the owner policy.
+- [ ] **Step 8:** Check that the CI matrix finds the Promise's Dockerfile. Add `applicationrequests` to the owner policy.
 - [ ] **Step 9:** Validate:
   - `go test ./...` and `go vet ./...`;
   - `kubectl kustomize promises/application`;
