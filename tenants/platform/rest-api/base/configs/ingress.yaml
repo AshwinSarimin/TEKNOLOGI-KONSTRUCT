@@ -5,8 +5,12 @@ metadata:
   namespace: rest-api
 spec:
   ingressClassName: traefik
+  tls:
+  - hosts:
+    - rest-api.konstruct.teknologik8s.nl
+    secretName: rest-api-tls
   rules:
-  - host: rest-api.localhost
+  - host: rest-api.konstruct.teknologik8s.nl
     http:
       paths:
       - path: /

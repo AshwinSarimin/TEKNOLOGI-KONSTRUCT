@@ -10,7 +10,8 @@ Complete setup of Kratix platform with ArgoCD, Backstage, Crossplane, and multi-
 Kratix ArgoCD:   https://argocd.konstruct.teknologik8s.nl
 Workload ArgoCD: https://argocd.workload.teknologik8s.nl:9443
 Backstage:       https://backstage.konstruct.teknologik8s.nl
-REST API:        http://rest-api.localhost:8080
+Headlamp:        https://headlamp.konstruct.teknologik8s.nl
+REST API:        https://rest-api.konstruct.teknologik8s.nl
 
 ## Prerequisites
 
@@ -38,8 +39,43 @@ echo "127.0.0.1 argocd.konstruct.teknologik8s.nl" | sudo tee -a /etc/hosts
 echo "127.0.0.1 backstage.konstruct.teknologik8s.nl" | sudo tee -a /etc/hosts
 echo "127.0.0.1 headlamp.konstruct.teknologik8s.nl" | sudo tee -a /etc/hosts
 echo "127.0.0.1 argocd.workload.teknologik8s.nl" | sudo tee -a /etc/hosts
-echo "127.0.0.1 rest-api.localhost" | sudo tee -a /etc/hosts
+echo "127.0.0.1 rest-api.konstruct.teknologik8s.nl" | sudo tee -a /etc/hosts
 ```
+
+The certificates come from Let's Encrypt staging, so browsers warn once and
+`curl` needs `-k`.
+
+### Open the apps from another device on the same network
+
+All apps are reachable from other devices on the same network (wifi), through
+the Mac that runs the clusters.
+
+1. On the cluster Mac, Colima forwards ports on all addresses, not only
+   localhost. In `~/.colima/default/colima.yaml`:
+   ```yaml
+   network:
+     hostAddresses: true
+   ```
+   Then `colima restart` (this restarts every cluster in the VM). macOS may ask
+   once to allow incoming connections: allow it.
+2. Find the Mac's address: `ipconfig getifaddr en0`. Give the Mac a fixed
+   address in the router (DHCP reservation), or the next step has to be redone
+   whenever the address changes.
+3. On the other device, point the hostnames at that address (macOS and Linux:
+   `/etc/hosts`; Windows: `C:\Windows\System32\drivers\etc\hosts` as
+   administrator):
+   ```
+   <mac-ip> argocd.konstruct.teknologik8s.nl
+   <mac-ip> backstage.konstruct.teknologik8s.nl
+   <mac-ip> headlamp.konstruct.teknologik8s.nl
+   <mac-ip> rest-api.konstruct.teknologik8s.nl
+   <mac-ip> argocd.workload.teknologik8s.nl
+   ```
+4. Use the URLs above. Sign-in with Entra works the same, because the
+   redirect goes through the browser of that device.
+
+Anyone on the network can reach the sign-in pages and the REST API; access
+still needs an Entra account or an API key.
 
 ### GitHub Action
 
@@ -456,7 +492,7 @@ Submit with the token for the intended caller:
 ```bash
 REST_API_TOKEN="$(az keyvault secret show --vault-name "$KV_NAME" \
   --name platform-rest-api-keys --query value -o tsv | jq -r '.["platform-automation"]')"
-curl --fail-with-body http://rest-api.localhost:8080/apply \
+curl -k --fail-with-body https://rest-api.konstruct.teknologik8s.nl/apply \
   -H "Authorization: Bearer $REST_API_TOKEN" -H 'Content-Type: application/json' \
   --data '{"kind":"NamespaceRequest","name":"example-dev-ns","spec":{"appName":"example","environment":"dev","networkVisibility":"public"}}'
 unset REST_API_TOKEN
