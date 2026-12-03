@@ -1,0 +1,94 @@
+# Default-deny in the headlamp namespace, then only what Headlamp needs:
+#   ingress: Traefik on Headlamp's port (4466)
+#   egress:  DNS, the Kubernetes API server (all calls as the signed-in user),
+#            and Entra ID on 443 (OIDC discovery, token exchange)
+# Same pattern as tenants/platform/backstage/base/configs/networkpolicy.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: headlamp
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: headlamp
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - port: 53
+      protocol: UDP
+    - port: 53
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kube-apiserver
+  namespace: headlamp
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+  # kubernetes.default.svc, the first address of k3s's 10.43.0.0/16 Service CIDR.
+  - to:
+    - ipBlock:
+        cidr: 10.43.0.1/32
+    ports:
+    - port: 443
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-entra-egress
+  namespace: headlamp
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+  # login.microsoftonline.com. NetworkPolicy cannot allow by domain, so this is
+  # any public address on 443, the same as Backstage.
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+        except:
+        - 10.0.0.0/8
+        - 172.16.0.0/12
+        - 192.168.0.0/16
+    ports:
+    - port: 443
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-from-traefik
+  namespace: headlamp
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: traefik
+    ports:
+    - port: 4466
+      protocol: TCP

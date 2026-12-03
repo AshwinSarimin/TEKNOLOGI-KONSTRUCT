@@ -36,6 +36,7 @@ The URLs need to resolve locally to the k3d load balancers on `127.0.0.1`.
 ```bash
 echo "127.0.0.1 argocd.konstruct.teknologik8s.nl" | sudo tee -a /etc/hosts
 echo "127.0.0.1 backstage.konstruct.teknologik8s.nl" | sudo tee -a /etc/hosts
+echo "127.0.0.1 headlamp.konstruct.teknologik8s.nl" | sudo tee -a /etc/hosts
 echo "127.0.0.1 argocd.workload.teknologik8s.nl" | sudo tee -a /etc/hosts
 echo "127.0.0.1 rest-api.localhost" | sudo tee -a /etc/hosts
 ```
@@ -275,6 +276,7 @@ AUTH_SP=$(az ad app create \
   --web-redirect-uris "https://backstage.konstruct.teknologik8s.nl/api/auth/microsoft/handler/frame" "https://argocd.konstruct.teknologik8s.nl/auth/callback" "https://argocd.workload.teknologik8s.nl:9443/auth/callback" "https://headlamp.konstruct.teknologik8s.nl/oidc-callback" \
   --sign-in-audience AzureADMyOrg \
   --output json)
+AUTH_SP_CLIENT_ID=$(echo $AUTH_SP | jq -r '.appId')
 
 # If this App Registration already exists (not a fresh create), add the redirect URIs instead of recreating it:
 # az ad app update --id "$AUTH_SP_CLIENT_ID" --web-redirect-uris "https://backstage.konstruct.teknologik8s.nl/api/auth/microsoft/handler/frame" "https://argocd.konstruct.teknologik8s.nl/auth/callback" "https://argocd.workload.teknologik8s.nl:9443/auth/callback" "https://headlamp.konstruct.teknologik8s.nl/oidc-callback"
@@ -287,7 +289,18 @@ az ad app permission add --id "$AUTH_SP_CLIENT_ID" \
 az ad sp create --id "$AUTH_SP_CLIENT_ID"
 az ad app permission grant --id "$AUTH_SP_CLIENT_ID" --api 00000003-0000-0000-c000-000000000000 --scope User.Read
 
-AUTH_SP_CLIENT_ID=$(echo $AUTH_SP | jq -r '.appId')
+# Hub API server sign-in (Headlamp, kubectl): the ID token carries the email
+# and the object IDs of the user's security groups (Entra ID Free: all of them).
+az ad app update --id "$AUTH_SP_CLIENT_ID" \
+  --set groupMembershipClaims=SecurityGroup \
+  --optional-claims '{"idToken":[{"name":"email","essential":false}]}'
+
+# Team groups. Put their object IDs in tenants/platform/headlamp/base/configs/rbac.yaml
+# and the app's client ID in tenants/platform/headlamp/base/configs/oidc-config.yaml.
+for g in konstruct-platform-core konstruct-product konstruct-research konstruct-commerce; do
+  az ad group create --display-name "$g" --mail-nickname "$g" --query id -o tsv
+done
+
 AUTH_SP_PASSWORD=$(az ad app credential reset --id "$AUTH_SP_CLIENT_ID" --query password -o tsv)
 
 
@@ -566,6 +579,21 @@ avoids an iptables DNAT/conntrack race on single-endpoint Services (e.g. the
 `kubernetes` service itself) that causes intermittent "connection refused"
 errors on a pod's second or later connection to it.
 
+The hub API server also accepts Entra ID tokens of the
+`teknologi-konstruct-authentication` app (issuer and client ID from
+`tenants/platform/headlamp/base/configs/oidc-config.yaml`). k3d sets these flags
+only at create, so recreate the hub after a change to that file, or when the
+hub was created before these flags existed. First check that no Kratix
+requests are live, then:
+
+```bash
+kubectl --context k3d-k3d-teknologi-hub-cluster get promises
+kubectl --context k3d-k3d-teknologi-hub-cluster -n kratix-workloads get keyvaultrequests,namespacerequests,storageaccountrequests,storageaccountterraformrequests,teamonboardingrequests
+k3d cluster delete k3d-teknologi-hub-cluster
+scripts/k3d-up.sh
+scripts/bootstrap.sh
+```
+
 ### Argo CD, credentials and root Applications
 
 ```bash
@@ -610,6 +638,10 @@ kubectl --context k3d-k3d-teknologi-hub-cluster -n argocd get secret argocd-init
 ```
 
 For the workload cluster use `k3d-k3d-teknologi-workload-cluster` and port `8091`.
+
+Headlamp: `https://headlamp.konstruct.teknologik8s.nl`, sign in with Entra ID.
+Members of the `konstruct-*` groups can view Promises and the requests in
+`kratix-workloads`; requesting comes in a later change.
 
 ### After a reboot
 

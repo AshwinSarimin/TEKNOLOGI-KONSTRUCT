@@ -1,0 +1,33 @@
+# OIDC settings for Headlamp's sign-in, as the env vars the chart reads with
+# config.oidc.externalSecret (envFrom). Same Key Vault secrets as Argo CD and
+# Backstage (one app registration, several redirect URIs). The issuer and
+# callback URL are not secrets; they match oidc-config.yaml.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: oidc
+  namespace: headlamp
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: platform-secret-store
+    kind: ClusterSecretStore
+  target:
+    name: oidc
+    template:
+      engineVersion: v2
+      data:
+        OIDC_CLIENT_ID: "{{ .clientId }}"
+        OIDC_CLIENT_SECRET: "{{ .clientSecret }}"
+        OIDC_ISSUER_URL: "https://login.microsoftonline.com/99f9af3a-fd8b-41ec-b487-483a0c562b5c/v2.0"
+        OIDC_CALLBACK_URL: "https://headlamp.konstruct.teknologik8s.nl/oidc-callback"
+        # offline_access gives Headlamp a refresh token, so a session outlives
+        # the one-hour ID token (verify after the first sign-in).
+        OIDC_SCOPES: "profile,email,offline_access"
+  data:
+  - secretKey: clientId
+    remoteRef:
+      key: platform-authentication-client-id
+  - secretKey: clientSecret
+    remoteRef:
+      key: platform-authentication-client-secret

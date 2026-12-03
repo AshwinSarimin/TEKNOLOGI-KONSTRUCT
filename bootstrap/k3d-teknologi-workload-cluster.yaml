@@ -13,6 +13,7 @@ metadata:
     platform.external-secrets: "true"
     platform.argocd: "true"
     platform.backstage: "false"
+    platform.headlamp: "false"
     platform.kratix: "false"
     platform.crossplane: "true"
     platform.kratix-workloads: "true"

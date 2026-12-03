@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: headlamp-ingress
+  namespace: headlamp
+spec:
+  ingressClassName: traefik
+  tls:
+  - hosts:
+    - headlamp.konstruct.teknologik8s.nl
+    secretName: headlamp-tls
+  rules:
+  - host: headlamp.konstruct.teknologik8s.nl
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: headlamp-controllers
+            port:
+              number: 80

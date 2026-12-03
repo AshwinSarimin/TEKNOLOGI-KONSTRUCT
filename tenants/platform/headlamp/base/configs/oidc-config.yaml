@@ -1,0 +1,21 @@
+# Non-secret OIDC settings for the hub API server and Headlamp.
+# scripts/k3d-up.sh reads issuerUrl and clientId from this file (awk, one
+# "key: value" per line) and passes them to the hub's kube-apiserver at cluster
+# create. Keep the keys on one line each.
+#
+# clientId is the existing "teknologi-konstruct-authentication" app
+# registration that Argo CD and Backstage already use (README:
+# "teknologi-konstruct-authentication"). Client and tenant IDs are not secrets;
+# the client secret stays in Key Vault (see oidc.yaml).
+#
+# The token's groups claim carries Entra group object IDs (groupMembershipClaims
+# SecurityGroup); the API server prefixes them with "oidc:", see rbac.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oidc-config
+  namespace: headlamp
+data:
+  issuerUrl: "https://login.microsoftonline.com/99f9af3a-fd8b-41ec-b487-483a0c562b5c/v2.0"
+  clientId: "22ed10b4-eee1-487d-a118-b30e1fc242b8"
+  callbackUrl: "https://headlamp.konstruct.teknologik8s.nl/oidc-callback"

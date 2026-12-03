@@ -23,6 +23,21 @@ spec:
             helmVersion: "2.8.2"
             namespace: backstage
 
+  # Headlamp — clusters with platform.headlamp: "true"
+  - matrix:
+      generators:
+      - clusters:
+          selector:
+            matchLabels:
+              platform.headlamp: "true"
+      - list:
+          elements:
+          - component: headlamp
+            helmRepo: https://kubernetes-sigs.github.io/headlamp/
+            helmChart: headlamp
+            helmVersion: "0.46.0"
+            namespace: headlamp
+
   # Cert-Manager — clusters with platform.cert-manager: "true"
   - matrix:
       generators:

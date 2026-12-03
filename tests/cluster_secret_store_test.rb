@@ -12,7 +12,7 @@ class ClusterSecretStoreTest < Minitest::Test
     assert_equal ['namespaces'], conditions.first.keys
 
     allowed = conditions.first.fetch('namespaces')
-    assert_equal %w[argocd backstage cert-manager crossplane-system kratix-platform-system kratix-workloads rest-api], allowed.sort
+    assert_equal %w[argocd backstage cert-manager crossplane-system headlamp kratix-platform-system kratix-workloads rest-api], allowed.sort
     refute_includes allowed, 'app-a-dev'
     refute_includes allowed, 'default'
 

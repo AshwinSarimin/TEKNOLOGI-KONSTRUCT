@@ -20,6 +20,18 @@ spec:
           - component: backstage
             namespace: backstage
 
+  # Headlamp — clusters with platform.headlamp: "true"
+  - matrix:
+      generators:
+      - clusters:
+          selector:
+            matchLabels:
+              platform.headlamp: "true"
+      - list:
+          elements:
+          - component: headlamp
+            namespace: headlamp
+
   # Cert-Manager — clusters with platform.cert-manager: "true"
   - matrix:
       generators:
