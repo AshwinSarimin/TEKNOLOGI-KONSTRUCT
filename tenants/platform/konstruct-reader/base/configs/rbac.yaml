@@ -1,0 +1,90 @@
+# Read-only identity for the Konstruct agent's kubectl, on both clusters.
+# The token and kubeconfig are made by scripts/konstruct-reader-kubeconfig.sh
+# (TokenRequest, one year); no token Secret is stored in the cluster.
+#
+# Rights: the built-in "view" role (no Secrets) plus get/list/watch on the
+# platform's own API groups. Left out on purpose:
+#   - Objects of kubernetes.crossplane.io and kubernetes.m.crossplane.io: they
+#     can embed whole Secret manifests (their provider configs are readable).
+#   - generators.external-secrets.io: the ESO chart already aggregates these
+#     into "view".
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: konstruct-reader
+  namespace: kube-system
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: konstruct-reader-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+- kind: ServiceAccount
+  name: konstruct-reader
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: konstruct-reader-platform
+# Same rules as the hand-made role of 2026-12-02.
+rules:
+# Cluster-scoped core objects that "view" does not cover
+- apiGroups: [""]
+  resources: [nodes, namespaces, persistentvolumes]
+  verbs: [get, list, watch]
+- apiGroups:
+  # Kubernetes and k3s
+  - apiextensions.k8s.io
+  - storage.k8s.io
+  - scheduling.k8s.io
+  - networking.k8s.io
+  - gateway.networking.k8s.io
+  - traefik.io
+  - metrics.k8s.io
+  # Argo CD
+  - argoproj.io
+  # Kratix: Promises, destinations, works and the Promise requests
+  - platform.kratix.io
+  - marketplace.kratix.io
+  # cert-manager
+  - cert-manager.io
+  - acme.cert-manager.io
+  # External Secrets: ExternalSecrets and stores (status, never secret values)
+  - external-secrets.io
+  # Crossplane core, its packages and the Konstruct composite resources
+  - apiextensions.crossplane.io
+  - pkg.crossplane.io
+  - ops.crossplane.io
+  - protection.crossplane.io
+  - platform.teknologi.io
+  # Crossplane Azure providers
+  - azure.upbound.io
+  - azure.m.upbound.io
+  - keyvault.azure.upbound.io
+  - storage.azure.upbound.io
+  resources: ["*"]
+  verbs: [get, list, watch]
+# Crossplane kubernetes provider: its configs only, never Objects (they can
+# embed whole Secret manifests).
+- apiGroups: [kubernetes.crossplane.io, kubernetes.m.crossplane.io]
+  resources: [providerconfigs, providerconfigusages, clusterproviderconfigs]
+  verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: konstruct-reader-platform
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: konstruct-reader-platform
+subjects:
+- kind: ServiceAccount
+  name: konstruct-reader
+  namespace: kube-system

@@ -16,6 +16,7 @@ metadata:
     platform.headlamp: "false"
     platform.kratix: "false"
     platform.crossplane: "true"
+    platform.konstruct-reader: "true"
     platform.kratix-workloads: "true"
     platform.notify-watcher: "true"
     platform.rest-api: "false"
