@@ -111,11 +111,19 @@ status:
 ```
 
 - The plugin shows only this block, so it never needs to know what kind of state store is behind it. A Promise without approval does not write the block.
-- Today's team-onboarding status has the top-level fields `phase`, `prUrl`, `approvedBy` and `approvedAt`:
+- Today's team-onboarding status has the top-level fields `phase`, `prUrl`, `approvedBy` and `approvedAt`. They are replaced in one step (Ashwin, 2026-12-04):
+  - `prUrl`, `approvedBy` and `approvedAt` move into `approval`;
+  - `phase` stays, because it describes the whole request, not only the approval.
+- No transition period is needed. Only the CRD status schema in `promise.yaml` declares these fields (checked 2026-12-04); Backstage, the REST API and the notify code don't read them.
+- Who writes what:
   - the configure stage (`configure.go`) writes `Pending` and the PR link;
   - `writeWatcherStatus` (`watcher.go`) writes `Approved` and who approved;
   - a PR closed without merging becomes `Rejected` before the watcher fails.
-- The old top-level fields stay for one release, because Backstage may read them.
+- `promise.yaml` declares `approval` in the status schema of every Promise that writes it. Undeclared status fields were silently dropped before (vault, "DHL design review — Kratix findings" #1).
+- These are our own fields, not Kratix's. Kratix has no approval fields (checked against docs.kratix.io/main/reference/resources/status, 2026-12-04). For everything else the plugin uses what Kratix sets itself:
+  - `status.message`;
+  - the conditions `ConfigureWorkflowCompleted`, `WorksSucceeded` and `Reconciled`;
+  - `status.kratix.workflows.pipelines[].phase`, used for the "failed" filter.
 
 This contract is meant to be proposed to the Kratix community later, as a shared approval shape that any portal can show.
 
@@ -182,12 +190,11 @@ No Ruby (Ashwin, 2026-12-04).
   - the filter logic;
   - `ApprovalCell`, for each state and with or without a URL.
 - **Team-onboarding status:** Go tests next to the existing `approval_test.go`, covering the `approval` block for Pending, Approved and Rejected.
-- **Admission policy:** needs a test tool. **This is open; Ashwin decides:**
-  1. **Chainsaw** (Kyverno project): declarative tests against a k3d cluster in CI, which can test any admission policy. It is a new dependency.
-  2. **A Go test with `envtest`:** it starts a real kube-apiserver binary, so the real CEL engine runs. There is no new tool beyond Go modules, but the code is more verbose.
-  3. **Live checks only:** the impersonation dry-runs from the 2026-12-01 spec, run by an admin. Nothing runs in CI.
-
-  Builder's recommendation: option 2. It needs no cluster in CI and no new tool, and it uses the same language as the Promise pipelines.
+- **Admission policy:** a Go test with `envtest` (Ashwin, 2026-12-04).
+  - It starts a real kube-apiserver binary, so the real CEL engine evaluates the policy and its ConfigMap params.
+  - Cases: right owner and business unit allowed; wrong owner denied; a business unit the user is not in denied; platform-core allowed for any business unit; a missing or unknown label denied; a label change on UPDATE denied; a non-`oidc:` user not affected.
+  - Chainsaw and live-only checks were considered: Chainsaw is a new dependency and needs a cluster in CI, and live-only checks leave nothing in CI.
+  - The live impersonation dry-runs from the 2026-12-01 spec stay as the after-merge check.
 - **Offline:** `kubectl kustomize` of the changed overlays and `helm template` of the Headlamp values.
 - **Live:**
   - A Commerce test user requests a Namespace in Headlamp. The request carries the right owner and label, appears in Commerce's view and not in Product's, and the namespace appears on the workload cluster.
@@ -212,8 +219,8 @@ No Ruby (Ashwin, 2026-12-04).
 - Publishing the plugin and moving it to its own repo. That is a later decision, possibly together with the Konstrukt fresh start.
 - The KeyVault and Storage Account forms, which come after the first version.
 
-## Decisions for Ashwin
+## Decisions (Ashwin, 2026-12-04)
 
-1. The policy test tool: Chainsaw, `envtest` or live checks only (see Tests).
-2. The business unit label is set by the plugin and enforced by the policy, and the mapping lives in one ConfigMap (see Design).
-3. Team-onboarding's status moves to the `approval` block, and the old fields are removed after one release.
+1. The policy test is a Go test with `envtest`.
+2. The business unit is a label that the plugin sets and the policy validates. The mapping lives in one ConfigMap used as policy params.
+3. Team-onboarding's approval fields move into `status.approval` in one step, with no transition period.
