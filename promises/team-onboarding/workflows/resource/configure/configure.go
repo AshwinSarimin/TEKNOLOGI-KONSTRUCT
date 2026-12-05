@@ -170,16 +170,7 @@ func checkmark(v bool) string {
 }
 
 func writeConfigureStatus(req Request, prURL string) {
-	s := map[string]interface{}{
-		"phase":       "waiting-for-pr-merge",
-		"prUrl":       prURL,
-		"appName":     req.Spec.AppName,
-		"environment": req.Spec.Environment,
-	}
-	data, _ := json.MarshalIndent(s, "", "  ")
-	if err := ioutil.WriteFile("/kratix/metadata/status.json", data, 0644); err != nil {
-		log.Printf("WARNING: write status: %v", err)
-	}
+	writeStatus(pendingStatus(req, prURL))
 }
 
 func writeNotify(req Request) {

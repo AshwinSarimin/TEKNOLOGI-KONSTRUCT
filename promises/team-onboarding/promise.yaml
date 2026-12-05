@@ -80,9 +80,7 @@ spec:
                 properties:
                   phase:
                     type: string
-                    description: "waiting-for-pr-merge | provisioning | approval-timeout"
-                  prUrl:
-                    type: string
+                    description: "waiting-for-pr-merge | provisioning | approval-rejected | approval-timeout"
                   appName:
                     type: string
                   environment:
@@ -91,12 +89,22 @@ spec:
                     type: array
                     items:
                       type: string
-                  approvedBy:
-                    type: string
-                    description: "GitHub login of whoever merged the approval PR — empty if provisioning proceeded via the already-onboarded fast path (no PR to attribute)"
-                  approvedAt:
-                    type: string
-                    description: "Timestamp the approval PR was merged, from GitHub's own merged_at field"
+                  approval:
+                    type: object
+                    description: "Approval record read by the Headlamp plugin. Each stage writes the whole block."
+                    properties:
+                      state:
+                        type: string
+                        enum: ["Pending", "Approved", "Rejected"]
+                      url:
+                        type: string
+                        description: "Approval PR in the orchestration repo — empty if the team was already onboarded (no PR opened)"
+                      approvedBy:
+                        type: string
+                        description: "GitHub login of whoever merged the approval PR — absent if provisioning proceeded via the already-onboarded fast path (no PR to attribute)"
+                      approvedAt:
+                        type: string
+                        description: "Timestamp the approval PR was merged, from GitHub's own merged_at field"
 
   destinationSelectors:
   - matchLabels:
