@@ -9,7 +9,12 @@ It adds a **Platform** section to the sidebar:
   approval, the approval state with a link to where it is decided. You see your own
   business units by default; members of the admin business unit can also see all
   requests.
-- **Request**: a placeholder for the request forms.
+- **Request**: pick an installed Promise, fill in its form and submit the request.
+  The request is created in the request namespace as the signed-in user, with the
+  owner annotation set to your username and the business unit label set to your
+  business unit. In one business unit, that unit is used; in more than one, you
+  choose. Installed Promises without a form are listed as "no form yet". Errors
+  from RBAC or an admission policy are shown as the API server returns them.
 
 The plugin uses the Kubernetes API as the signed-in user. It filters for
 convenience only; Kubernetes RBAC and admission policies decide what a user may
@@ -30,6 +35,22 @@ The generic code in `src/kratix/` contains no platform-specific names. The label
 annotation, namespace, ConfigMap name and admin business unit come from a
 `KratixPluginConfig` (`src/kratix/config.ts`). This repository's values are in
 `src/konstrukt.config.ts`; change them there to fit another platform.
+
+## Adding a form for a Promise
+
+Forms are written in code, one module per Promise, in `src/promises/<promise>/`:
+
+1. Write a `FormModule` (`src/kratix/form/types.ts`): the request `kind` from the
+   Promise's API, a `title`, the `initialValues`, a `Form` component, `validate`,
+   `requestName` and `toSpec`. Build the form from the fields in `src/kratix/form/`
+   (`Field`, `SelectField`, `BooleanField`) and the checks in `validators.ts`.
+   `toSpec` receives the business unit chosen on the page, for a spec field that
+   must match the label.
+2. Add the module to `src/promises/registry.ts`.
+3. Test `validate`, `requestName` and `toSpec` next to the module.
+
+The Namespace (`src/promises/namespace/`) and TeamOnboarding
+(`src/promises/team-onboarding/`) forms are examples.
 
 ## Build and test
 

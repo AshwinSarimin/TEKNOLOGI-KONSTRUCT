@@ -4,6 +4,7 @@ resources:
   - configs/namespace.yaml
   - configs/oidc-config.yaml
   - configs/oidc.yaml
+  - configs/acr-credentials.yaml
   - configs/ingress.yaml
   - configs/certificate.yaml
   - configs/rbac.yaml

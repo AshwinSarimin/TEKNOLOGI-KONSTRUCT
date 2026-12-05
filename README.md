@@ -463,6 +463,25 @@ One-time setup:
 2. Repo → Settings → Rules → `main` → Bypass list → Add bypass →
    TEKNOLOGI-KONSTRUCT, mode **Always**.
 
+### Releasing the Headlamp plugin
+
+The Konstruct Headlamp plugin (`headlamp/plugins/konstruct`, image
+`teknologieur1acr.azurecr.io/headlamp-plugin-konstruct`) is released the same
+way. **Build and push the Headlamp plugin to ACR** runs on each push to `main`
+that changes `headlamp/plugins/konstruct/**` (or from the Actions tab): it runs
+`npm test`, builds the image for `linux/amd64` and `linux/arm64` with the
+commit SHA as tag, and commits that tag into
+`tenants/platform/headlamp/base/helm-values.yaml` on `main` (`[skip ci]`). It
+uses the same `prd` environment values and GitHub App as the Promise images.
+
+Headlamp loads the plugin at start: an initContainer copies `/plugins/konstruct`
+from the image into an `emptyDir` at `/headlamp/plugins`. The image is pulled
+with the `acr-credentials` Secret in the `headlamp` namespace (ESO, the same
+Key Vault secrets as the other ACR pull secrets). After a tag commit, Argo CD
+restarts Headlamp with the new plugin; roll back by reverting the tag commit.
+
+Develop, test and build the plugin locally: `headlamp/plugins/konstruct/README.md`.
+
 ### REST API caller credentials and request ownership
 
 For an existing installation, create `platform-rest-api-keys` using the commands
@@ -761,6 +780,17 @@ carry, checked by the ValidatingAdmissionPolicy `konstruct-request-admission`:
   `research` or `commerce` (the keys of the ConfigMap
   `kratix-workloads/business-unit-groups`). The user must be in that business
   unit's group; Platform Core may use any. The label cannot change afterwards.
+
+In Headlamp, the plugin adds a **Platform** section to the sidebar:
+
+- **Request**: pick a Promise, fill in its form and submit. The request is
+  created in `kratix-workloads` as you, with the owner annotation and the
+  business unit label set. If you are in more than one business unit, choose
+  one. Promises without a form are listed as "no form yet"; request them with
+  kubectl or Backstage.
+- **Requests**: the requests of your business units, updated live, with
+  status and, for TeamOnboarding, the approval state and a link to the pull
+  request. Platform Core can switch to **All**.
 
 Backstage and the REST API are not checked by the policy. Test the policy
 offline (Go, downloads the envtest binaries):

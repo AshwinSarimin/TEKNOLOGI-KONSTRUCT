@@ -1,0 +1,113 @@
+name: Build and push the Headlamp plugin to ACR
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'headlamp/plugins/konstruct/**'
+      - '.github/workflows/build-headlamp-plugin.yaml'
+  workflow_dispatch: {}
+
+env:
+  REGISTRY: teknologieur1acr.azurecr.io
+  IMAGE: headlamp-plugin-konstruct
+  # amd64 for AKS, arm64 for k3d on Apple Silicon (Colima runs arm64 natively)
+  PLATFORMS: linux/amd64,linux/arm64
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-push:
+    name: Build and Push the Headlamp plugin image
+    environment: prd
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: headlamp/plugins/konstruct/package-lock.json
+
+      - name: Install
+        working-directory: headlamp/plugins/konstruct
+        run: npm ci --ignore-scripts
+
+      - name: Test
+        working-directory: headlamp/plugins/konstruct
+        run: npm test
+
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          client-id: ${{ secrets.CLIENT_ID }}
+          tenant-id: ${{ secrets.TENANT_ID }}
+          subscription-id: ${{ secrets.SUBSCRIPTION_ID }}
+          enable-AzPSSession: true
+
+      - name: Set up QEMU (arm64 emulation for buildx)
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Login to ACR
+        run: az acr login --name ${{ env.REGISTRY }}
+
+      # Tagged with the commit SHA only, never :latest.
+      - name: Build and Push Docker Image
+        working-directory: headlamp/plugins/konstruct
+        run: |
+          docker buildx build --platform ${{ env.PLATFORMS }} --push \
+            -t ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ github.sha }} \
+            .
+
+      - name: Verify image in ACR
+        run: |
+          az acr repository show \
+            --name teknologieur1acr \
+            --image ${{ env.IMAGE }}:${{ github.sha }} \
+            --query digest --output tsv
+
+  # Commit the new tag (the full commit SHA) into Headlamp's helm-values.yaml
+  # on main; Argo CD rolls it out. Same as build-kratix-promises.yml: main's
+  # ruleset blocks GITHUB_TOKEN, so the push uses a token of the platform
+  # GitHub App (README: Releasing Promise pipeline images).
+  update-image-tag:
+    name: Update the image tag on main
+    needs: [build-and-push]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # The app ID variable and private key secret are prd environment values.
+    environment: prd
+    concurrency:
+      # Own group: GitHub keeps one pending run per group, so sharing the
+      # Promise tag job's group could cancel one of the two tag commits.
+      group: image-tag-main-headlamp-plugin
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get a token of the platform GitHub App
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.ACTION_GITHUB_APP_ID }}
+          private-key: ${{ secrets.ACTION_GITHUB_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Set the tag in helm-values.yaml and commit it to main
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BOT_NAME: ${{ steps.app-token.outputs.app-slug }}[bot]
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          BOT_ID="$(gh api "/users/${BOT_NAME}" --jq .id)"
+          export BOT_EMAIL="${BOT_ID}+${BOT_NAME}@users.noreply.github.com"
+          .github/scripts/commit-image-tag.sh "$COMMIT_SHA" headlamp-plugin-konstruct
