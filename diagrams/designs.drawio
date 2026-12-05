@@ -595,7 +595,7 @@
         <mxCell id="GaVICOuH63ULp3C2RWeI-347" edge="1" parent="DTOTCtgB_hKucLkh7eAS-7" source="GaVICOuH63ULp3C2RWeI-348" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;" target="GaVICOuH63ULp3C2RWeI-349" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="GaVICOuH63ULp3C2RWeI-348" parent="DTOTCtgB_hKucLkh7eAS-7" style="whiteSpace=wrap;html=1;shape=mxgraph.basic.document;strokeColor=#006EAF;fontSize=9;" value="/kratix/metadata/status.json" vertex="1">
+        <mxCell id="GaVICOuH63ULp3C2RWeI-348" parent="DTOTCtgB_hKucLkh7eAS-7" style="whiteSpace=wrap;html=1;shape=mxgraph.basic.document;strokeColor=#006EAF;fontSize=9;" value="/kratix/metadata/status.yaml" vertex="1">
           <mxGeometry height="48" width="120" x="2536.5" y="6314" as="geometry" />
         </mxCell>
         <mxCell id="GaVICOuH63ULp3C2RWeI-349" parent="DTOTCtgB_hKucLkh7eAS-7" style="whiteSpace=wrap;html=1;shape=mxgraph.basic.document;strokeColor=#006EAF;fontSize=9;" value="/kratix/metadata/notify.json" vertex="1">
@@ -847,7 +847,7 @@
         <mxCell id="GaVICOuH63ULp3C2RWeI-431" parent="DTOTCtgB_hKucLkh7eAS-7" style="whiteSpace=wrap;html=1;shape=mxgraph.basic.document;strokeColor=#006EAF;fontSize=9;" value="/kratix/input/object.yaml" vertex="1">
           <mxGeometry height="48" width="105" x="2905" y="6240" as="geometry" />
         </mxCell>
-        <mxCell id="GaVICOuH63ULp3C2RWeI-434" parent="DTOTCtgB_hKucLkh7eAS-7" style="whiteSpace=wrap;html=1;shape=mxgraph.basic.document;strokeColor=#006EAF;fontSize=9;" value="/kratix/metadata/status.json" vertex="1">
+        <mxCell id="GaVICOuH63ULp3C2RWeI-434" parent="DTOTCtgB_hKucLkh7eAS-7" style="whiteSpace=wrap;html=1;shape=mxgraph.basic.document;strokeColor=#006EAF;fontSize=9;" value="/kratix/metadata/status.yaml" vertex="1">
           <mxGeometry height="48" width="120" x="3030.5" y="6311" as="geometry" />
         </mxCell>
         <mxCell id="GaVICOuH63ULp3C2RWeI-435" parent="DTOTCtgB_hKucLkh7eAS-7" style="whiteSpace=wrap;html=1;shape=mxgraph.basic.document;strokeColor=#2D7600;fontSize=9;fillColor=#60a917;fontColor=#ffffff;" value="/kratix/output/notify-stage2.yaml" vertex="1">
@@ -865,7 +865,7 @@
         <mxCell id="GaVICOuH63ULp3C2RWeI-439" parent="DTOTCtgB_hKucLkh7eAS-7" style="whiteSpace=wrap;html=1;shape=mxgraph.basic.document;strokeColor=#006EAF;fontSize=9;" value="/kratix/input/object.yaml" vertex="1">
           <mxGeometry height="48" width="105" x="3427.5" y="6260" as="geometry" />
         </mxCell>
-        <mxCell id="GaVICOuH63ULp3C2RWeI-442" parent="DTOTCtgB_hKucLkh7eAS-7" style="whiteSpace=wrap;html=1;shape=mxgraph.basic.document;strokeColor=#006EAF;fontSize=9;" value="/kratix/metadata/status.json" vertex="1">
+        <mxCell id="GaVICOuH63ULp3C2RWeI-442" parent="DTOTCtgB_hKucLkh7eAS-7" style="whiteSpace=wrap;html=1;shape=mxgraph.basic.document;strokeColor=#006EAF;fontSize=9;" value="/kratix/metadata/status.yaml" vertex="1">
           <mxGeometry height="48" width="120" x="3620" y="6321" as="geometry" />
         </mxCell>
         <mxCell id="GaVICOuH63ULp3C2RWeI-443" edge="1" parent="DTOTCtgB_hKucLkh7eAS-7" source="GaVICOuH63ULp3C2RWeI-419" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0.851;exitY=1.039;exitDx=0;exitDy=0;exitPerimeter=0;" target="GaVICOuH63ULp3C2RWeI-442">
