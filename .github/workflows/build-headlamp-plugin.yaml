@@ -85,7 +85,9 @@ jobs:
     # The app ID variable and private key secret are prd environment values.
     environment: prd
     concurrency:
-      group: image-tag-main
+      # Own group: GitHub keeps one pending run per group, so sharing the
+      # Promise tag job's group could cancel one of the two tag commits.
+      group: image-tag-main-headlamp-plugin
       cancel-in-progress: false
     permissions:
       contents: read
