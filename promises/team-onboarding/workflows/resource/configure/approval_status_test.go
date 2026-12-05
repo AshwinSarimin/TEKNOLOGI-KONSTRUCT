@@ -123,7 +123,7 @@ func TestApprovalStatus(t *testing.T) {
 		if s["phase"] != "approval-rejected" {
 			t.Fatalf("phase = %v", s["phase"])
 		}
-		if msg, _ := s["message"].(string); !strings.Contains(msg, prURL) || !strings.Contains(msg, "closed without merging") || !strings.Contains(msg, "resubmit") {
+		if msg, _ := s["message"].(string); !strings.Contains(msg, prURL) || !strings.Contains(msg, "closed without merging") || !strings.Contains(msg, "submit it again") {
 			t.Fatalf("rejected message = %q", msg)
 		}
 	})
@@ -209,7 +209,7 @@ func TestRejectApprovalWritesStatusAndSuspends(t *testing.T) {
 	if !ok || a["state"] != "Rejected" || a["url"] != prURL {
 		t.Fatalf("status approval = %v", s["approval"])
 	}
-	if msg, _ := s["message"].(string); !strings.Contains(msg, "resubmit") {
+	if msg, _ := s["message"].(string); !strings.Contains(msg, "submit it again") {
 		t.Fatalf("status message = %q", msg)
 	}
 

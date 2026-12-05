@@ -118,7 +118,7 @@ status:
 - Who writes what:
   - the configure stage (`configure.go`) writes `Pending` and the PR link;
   - `writeWatcherStatus` (`watcher.go`) writes `Approved` and who approved;
-  - a PR closed without merging becomes `Rejected`: the watcher writes `Rejected` with a `message` (delete and resubmit the request), then writes `workflow-control.yaml` with `suspend: true` and exits 0. A non-zero exit would stop Kratix from applying the status.
+  - a PR closed without merging becomes `Rejected`: the watcher writes `Rejected` with a `message` (ask the platform team to delete the request, then submit it again: requesters have no delete right), then writes `workflow-control.yaml` with `suspend: true` and exits 0. A non-zero exit would stop Kratix from applying the status.
 - Pipelines write the status to `/kratix/metadata/status.yaml`, the only status file Kratix reads (`status.json` is ignored). The content may be JSON, which is valid YAML.
 - Pending and Rejected set `approvedBy` and `approvedAt` to `null`: Kratix applies status as a JSON merge patch, so only an explicit null removes a stale record. The already-onboarded fast path in configure writes `Approved` without `approvedBy`.
 - `promise.yaml` declares `approval` in the status schema of every Promise that writes it. Undeclared status fields were silently dropped before (vault, "DHL design review — Kratix findings" #1).

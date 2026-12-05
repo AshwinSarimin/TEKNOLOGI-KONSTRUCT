@@ -83,7 +83,7 @@ func rejectedStatus(req Request, prURL string) map[string]interface{} {
 }
 
 func rejectedMessage(prURL string) string {
-	return fmt.Sprintf("The approval PR %s was closed without merging. Delete this TeamOnboardingRequest and resubmit it to restart the flow.", prURL)
+	return fmt.Sprintf("The approval PR %s was closed without merging. Ask the platform team to delete this TeamOnboardingRequest, then submit it again.", prURL)
 }
 
 // rejectApproval ends the watcher for a PR closed without merging. It must

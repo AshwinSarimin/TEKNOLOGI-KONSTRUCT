@@ -542,6 +542,14 @@ The Headlamp business-unit view filters on this label. Requests without the labe
 (created before this change, or through the REST API without it) appear only in the
 "All" view, with business unit `-`.
 
+A TeamOnboarding request whose approval PR is closed without merging shows
+`status.approval.state: Rejected` and its workflow is suspended. Requesters cannot
+delete requests: Platform Core deletes it, after which the requester submits it again.
+
+```bash
+kubectl --context k3d-k3d-teknologi-hub-cluster -n kratix-workloads delete teamonboardingrequests <name>
+```
+
 ### Resource target reservations
 
 The five Promise pipelines reserve XR names and their Kubernetes or Azure targets
