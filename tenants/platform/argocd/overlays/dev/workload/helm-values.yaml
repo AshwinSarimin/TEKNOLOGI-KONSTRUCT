@@ -8,7 +8,7 @@ controller:
     - name: GOGC
       value: "50"
     - name: GOMEMLIMIT
-      value: 448MiB
+      value: 576MiB
 repoServer:
   env:
     - name: GOGC

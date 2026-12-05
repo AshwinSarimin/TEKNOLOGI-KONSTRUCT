@@ -50,6 +50,9 @@ metadata:
   name: default
   annotations:
     argocd.argoproj.io/sync-wave: "0"
+    # Crossplane owns this object and only recreates it on its own restart:
+    # Argo CD must never prune or delete it.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   deploymentTemplate:
     spec:

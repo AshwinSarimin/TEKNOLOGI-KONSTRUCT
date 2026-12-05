@@ -30,7 +30,8 @@ down. The values live in `tenants/platform/<component>/base/helm-values.yaml`
 (Argo CD application-controller and repo-server: the per-cluster overlay) and,
 for Crossplane providers and functions, in the `DeploymentRuntimeConfig`s under
 `tenants/platform/crossplane/base/configs/`. Raise a `GOMEMLIMIT` when a
-controller's usage grows past it.
+controller's usage grows past it. Argo CD's own values are applied by
+`scripts/bootstrap.sh`, not by Argo CD: re-run it after changing them.
 
 ```bash
 brew install colima docker k3d kubectl helm argocd gh azure-cli jq python3
