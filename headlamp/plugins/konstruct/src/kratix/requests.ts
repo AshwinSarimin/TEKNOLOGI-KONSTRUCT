@@ -38,11 +38,52 @@ export interface KratixRequest {
     approval?: Approval;
     conditions?: Condition[];
     kratix?: {
-      workflows?: {
-        pipelines?: Array<{ name?: string; phase?: string }>;
-      };
+      /**
+       * Kratix writes a map keyed by workflow, each entry with its own
+       * `pipelines`. A flat `{ pipelines: [...] }` is accepted too.
+       */
+      workflows?: Record<string, WorkflowStatus> | { pipelines?: PipelineStatus[] };
     };
   };
+}
+
+/** One pipeline run in `status.kratix.workflows`. */
+export interface PipelineStatus {
+  name?: string;
+  phase?: string;
+  message?: string;
+}
+
+/** One entry of the `status.kratix.workflows` map. */
+export interface WorkflowStatus {
+  pipelines?: PipelineStatus[];
+  lastSuccessfulConfigureWorkflowTime?: string;
+  suspendedGeneration?: number;
+}
+
+/**
+ * Collects the pipelines from `status.kratix.workflows`: from every entry of
+ * the map, and from a flat `pipelines` array if there is one.
+ */
+export function workflowPipelines(request: KratixRequest): PipelineStatus[] {
+  const workflows = request.status?.kratix?.workflows as Record<string, unknown> | undefined;
+  if (!workflows || typeof workflows !== 'object') {
+    return [];
+  }
+  const pipelines: PipelineStatus[] = [];
+  for (const [key, value] of Object.entries(workflows)) {
+    if (key === 'pipelines') {
+      if (Array.isArray(value)) {
+        pipelines.push(...(value as PipelineStatus[]));
+      }
+    } else if (value && typeof value === 'object') {
+      const nested = (value as WorkflowStatus).pipelines;
+      if (Array.isArray(nested)) {
+        pipelines.push(...nested);
+      }
+    }
+  }
+  return pipelines;
 }
 
 /** The parts of a `platform.kratix.io` Promise that this plugin reads. */
@@ -70,7 +111,7 @@ export interface RequestKind {
   plural: string;
 }
 
-export type RequestPhase = 'Ready' | 'Failed' | 'WaitingForApproval' | 'InProgress';
+export type RequestPhase = 'Ready' | 'Failed' | 'Rejected' | 'WaitingForApproval' | 'InProgress';
 
 /**
  * Lists the request kinds that the given Promises offer. Promises without a
@@ -107,13 +148,12 @@ const FAILURE_REASON = /fail/i;
 /**
  * Sums up where a request stands, in order of what needs attention first:
  * a failure (a failed pipeline, or a `Ready` or `ConfigureWorkflowCompleted`
- * condition that is False with a failure reason), then an approval that is
- * still pending, then the Kratix `Reconciled` condition.
+ * condition that is False with a failure reason), then a rejected approval,
+ * then an approval that is still pending, then the Kratix `Reconciled` condition.
  */
 export function requestPhase(request: KratixRequest): RequestPhase {
   const status = request.status;
-  const pipelines = status?.kratix?.workflows?.pipelines ?? [];
-  if (pipelines.some(p => p.phase === 'Failed')) {
+  if (workflowPipelines(request).some(p => p.phase === 'Failed')) {
     return 'Failed';
   }
   const failedCondition = status?.conditions?.some(
@@ -124,6 +164,9 @@ export function requestPhase(request: KratixRequest): RequestPhase {
   );
   if (failedCondition) {
     return 'Failed';
+  }
+  if (status?.approval?.state === 'Rejected') {
+    return 'Rejected';
   }
   if (status?.approval?.state === 'Pending') {
     return 'WaitingForApproval';

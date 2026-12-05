@@ -19,6 +19,7 @@ import { useUserBusinessUnits } from './useBusinessUnits';
 const phaseLabels: Record<RequestPhase, string> = {
   Ready: 'Ready',
   Failed: 'Failed',
+  Rejected: 'Rejected',
   WaitingForApproval: 'Waiting for approval',
   InProgress: 'In progress',
 };

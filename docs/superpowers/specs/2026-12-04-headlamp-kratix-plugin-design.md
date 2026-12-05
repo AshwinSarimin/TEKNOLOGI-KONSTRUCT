@@ -123,7 +123,7 @@ status:
 - These are our own fields, not Kratix's. Kratix has no approval fields (checked against docs.kratix.io/main/reference/resources/status, 2026-12-04). For everything else the plugin uses what Kratix sets itself:
   - `status.message`;
   - the conditions `ConfigureWorkflowCompleted`, `WorksSucceeded` and `Reconciled`;
-  - `status.kratix.workflows.pipelines[].phase`, used for the "failed" filter.
+  - `status.kratix.workflows`, a map keyed by workflow whose entries each hold `pipelines[]` (with `phase`), used for the "failed" filter. The plugin reads `pipelines[]` from every entry, and also accepts a flat `workflows.pipelines[]`.
 
 This contract is meant to be proposed to the Kratix community later, as a shared approval shape that any portal can show.
 
@@ -159,7 +159,7 @@ src/
 - The list covers every request kind and is updated live.
 - By default it shows the user's business units. Platform Core has an "All" toggle, which is a filter, not access control.
 - Columns: name, kind, business unit, owner, Ready condition and message, approval (state, PR link, approver), age.
-- A status filter shows all, waiting for approval, failed or ready. "Failed" means `Ready=False` with a failure reason, or a failed pipeline. This filter is the first step toward the later platform overview.
+- A status filter shows all, waiting for approval, rejected, failed, in progress or ready. "Failed" means `Ready=False` with a failure reason, or a failed pipeline. "Rejected" means `approval.state` is `Rejected` (a failure takes precedence). This filter is the first step toward the later platform overview.
 
 **First version:** the Namespace form (provisioned straight away) and the TeamOnboarding form (with PR approval). Together they show both paths. The KeyVault and Storage Account forms come after that.
 

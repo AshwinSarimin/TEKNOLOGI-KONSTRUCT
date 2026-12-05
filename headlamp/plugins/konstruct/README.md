@@ -5,7 +5,7 @@ It adds a **Platform** section to the sidebar:
 
 - **Requests**: every request of every installed Promise in the request namespace,
   updated live. For each request it shows the kind, business unit, owner, status
-  (Ready, In progress, Waiting for approval or Failed) and, for Promises that need
+  (Ready, In progress, Waiting for approval, Rejected or Failed) and, for Promises that need
   approval, the approval state with a link to where it is decided. You see your own
   business units by default; members of the admin business unit can also see all
   requests.

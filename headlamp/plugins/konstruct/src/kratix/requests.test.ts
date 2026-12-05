@@ -65,6 +65,56 @@ describe('requestPhase', () => {
     expect(requestPhase(r)).toBe('Failed');
   });
 
+  it('is Failed when a pipeline in an entry of the workflows map failed', () => {
+    const r = request({
+      status: {
+        conditions: [reconciled('True')],
+        kratix: {
+          workflows: {
+            resource: { pipelines: [{ name: 'configure', phase: 'Succeeded' }] },
+            promise: {
+              lastSuccessfulConfigureWorkflowTime: '2026-12-05T10:00:00Z',
+              pipelines: [{ name: 'watch', phase: 'Failed' }],
+            },
+          },
+        },
+      },
+    });
+    expect(requestPhase(r)).toBe('Failed');
+  });
+
+  it('is not Failed when every pipeline in the workflows map succeeded', () => {
+    const r = request({
+      status: {
+        conditions: [reconciled('True')],
+        kratix: {
+          workflows: {
+            resource: { pipelines: [{ name: 'configure', phase: 'Succeeded' }] },
+            other: { suspendedGeneration: 2 },
+          },
+        },
+      },
+    });
+    expect(requestPhase(r)).toBe('Ready');
+  });
+
+  it('is Rejected when the approval was rejected', () => {
+    const r = request({
+      status: { approval: { state: 'Rejected' }, conditions: [reconciled('False')] },
+    });
+    expect(requestPhase(r)).toBe('Rejected');
+  });
+
+  it('is Failed rather than Rejected when a pipeline failed', () => {
+    const r = request({
+      status: {
+        approval: { state: 'Rejected' },
+        kratix: { workflows: { resource: { pipelines: [{ phase: 'Failed' }] } } },
+      },
+    });
+    expect(requestPhase(r)).toBe('Failed');
+  });
+
   it.each(['Ready', 'ConfigureWorkflowCompleted'])(
     'is Failed when %s is False with a failure reason, even while approval is Pending',
     type => {
@@ -130,10 +180,17 @@ describe('filterRequests', () => {
     status: { approval: { state: 'Pending' } },
   });
   const unlabelled = request({ metadata: { name: 'u' } });
-  const all = [commerce, product, unlabelled];
+  const rejected = request({
+    metadata: { name: 'x', labels: { 'example.com/business-unit': 'commerce' } },
+    status: { approval: { state: 'Rejected' } },
+  });
+  const all = [commerce, product, unlabelled, rejected];
 
   it('returns only the requests of the given business units', () => {
-    expect(filterRequests(all, { businessUnits: ['commerce'] }, config)).toEqual([commerce]);
+    expect(filterRequests(all, { businessUnits: ['commerce'] }, config)).toEqual([
+      commerce,
+      rejected,
+    ]);
   });
 
   it("includes requests without the label for 'all'", () => {
@@ -147,6 +204,15 @@ describe('filterRequests', () => {
     expect(
       filterRequests(all, { businessUnits: ['commerce', 'product'], phase: 'Ready' }, config)
     ).toEqual([commerce]);
+  });
+
+  it('filters on Rejected', () => {
+    expect(filterRequests(all, { businessUnits: 'all', phase: 'Rejected' }, config)).toEqual([
+      rejected,
+    ]);
+    expect(filterRequests(all, { businessUnits: 'all', phase: 'InProgress' }, config)).toEqual([
+      unlabelled,
+    ]);
   });
 });
 
