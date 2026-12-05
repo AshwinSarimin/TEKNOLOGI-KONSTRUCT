@@ -276,6 +276,7 @@ spec:
               # Lets the Backstage Kubernetes plugin find this request from the
               # team's entity page (matched against backstage.io/kubernetes-id)
               backstage.io/kubernetes-id: ${{ parameters.teamName }}
+              teknologi.io/business-unit: ${{ parameters.businessUnit }}
           spec:
             appName: ${{ parameters.teamName }}
             displayName: ${{ parameters.displayName }}

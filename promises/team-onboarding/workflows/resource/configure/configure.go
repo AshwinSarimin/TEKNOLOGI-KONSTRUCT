@@ -62,7 +62,10 @@ func runConfigure() {
 		log.Fatalf("check existing team file: %v", err)
 	} else if exists && existing == teamYAML {
 		log.Printf("Team file %s already on %s with matching content — skipping PR, team is already onboarded", teamFilePath, baseBranch)
-		writeConfigureStatus(req, "")
+		// Already approved earlier: write Approved, not a Pending with an
+		// empty url. approvedStatus keeps the url from the live object and
+		// omits approvedBy/approvedAt, so the merge keeps the old record.
+		writeStatus(approvedStatus(req, "", ""))
 		writeNotify(req)
 		log.Println("TeamOnboarding configure stage completed — already onboarded, no PR needed")
 		return
@@ -170,16 +173,7 @@ func checkmark(v bool) string {
 }
 
 func writeConfigureStatus(req Request, prURL string) {
-	s := map[string]interface{}{
-		"phase":       "waiting-for-pr-merge",
-		"prUrl":       prURL,
-		"appName":     req.Spec.AppName,
-		"environment": req.Spec.Environment,
-	}
-	data, _ := json.MarshalIndent(s, "", "  ")
-	if err := ioutil.WriteFile("/kratix/metadata/status.json", data, 0644); err != nil {
-		log.Printf("WARNING: write status: %v", err)
-	}
+	writeStatus(pendingStatus(req, prURL))
 }
 
 func writeNotify(req Request) {

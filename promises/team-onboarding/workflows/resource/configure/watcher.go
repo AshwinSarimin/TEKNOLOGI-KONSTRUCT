@@ -2,11 +2,11 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"io/ioutil"
 	"log"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -77,8 +77,10 @@ func runWatcher() {
 			log.Fatalf("write XR outputs: %v", err)
 		}
 		// Matching main content also covers identical retries after the PR merge.
-		// The file does not carry the merger identity, so these fields stay empty.
-		writeWatcherStatus(approved, "", "")
+		// The file does not carry the merger identity: look up this request's
+		// approval PR (best effort) so the record says who merged it, and fall
+		// back to the record already on the live object.
+		writeWatcherStatus(watcherApproval(approved, req, mergedApprovalPR(gh, req)))
 		return
 	}
 
@@ -104,7 +106,10 @@ func runWatcher() {
 		return
 	}
 	if pr.State == "closed" && !pr.Merged {
-		log.Fatalf("PR %s was closed without being merged — delete this TeamOnboardingRequest and resubmit to restart the flow", pr.HTMLURL)
+		// Exit 0: a non-zero exit would stop Kratix from applying Rejected.
+		log.Printf("PR %s was closed without being merged — writing Rejected and suspending the workflow", pr.HTMLURL)
+		rejectApproval(req, pr.HTMLURL)
+		return
 	}
 	if pr.Merged {
 		// A merged PR is not itself authority: a subsequent edit, an older PR,
@@ -193,7 +198,7 @@ func writeWorkflowControl(wc workflowControl) {
 	if err != nil {
 		log.Fatalf("marshal workflow-control.yaml: %v", err)
 	}
-	if err := ioutil.WriteFile("/kratix/metadata/workflow-control.yaml", data, 0644); err != nil {
+	if err := ioutil.WriteFile(filepath.Join(metadataDir, "workflow-control.yaml"), data, 0644); err != nil {
 		log.Fatalf("write workflow-control.yaml: %v", err)
 	}
 }
@@ -399,21 +404,32 @@ func writeYAML(path string, v interface{}) error {
 	return ioutil.WriteFile(path, data, 0644)
 }
 
-// writeWatcherStatus records the durable approval record — who merged the approval
-// PR and when — alongside the existing phase/appName/environment fields. approvedBy
-// and approvedAt are "" when this run reached provisioning via the team-file
-// existence check rather than a freshly observed PR merge (see call sites): there's
-// no PR to attribute in that case, not a lost value.
-func writeWatcherStatus(req Request, approvedBy, approvedAt string) {
-	s := map[string]interface{}{
-		"phase":       "provisioning",
-		"appName":     req.Spec.AppName,
-		"environment": req.Spec.Environment,
-		"approvedBy":  approvedBy,
-		"approvedAt":  approvedAt,
+// writeWatcherStatus records the durable approval record. It always writes
+// the complete approval block (state, url, approvedBy, approvedAt), not only
+// the fields that changed, so nothing from the configure stage's Pending block
+// is left behind. approvedBy and approvedAt are omitted when this run reached
+// provisioning via the already-onboarded fast path and no earlier record
+// exists: there's no PR to attribute in that case, not a lost value.
+func writeWatcherStatus(req Request) {
+	writeStatus(approvedStatus(req, req.Status.Approval.ApprovedBy, req.Status.Approval.ApprovedAt))
+}
+
+// mergedApprovalPR returns this request's approval PR when it is merged, or
+// nil. Errors are logged and ignored: the attribution is informational, and
+// provisioning is gated by approvedFromMain, not by this lookup.
+func mergedApprovalPR(gh *githubClient, req Request) *pullRequest {
+	summary, err := gh.findPR(orchestrationOwner, orchestrationRepo, approvalBranch(req), baseBranch)
+	if err != nil {
+		log.Printf("no approval PR to attribute (%v) — keeping the existing approval record", err)
+		return nil
 	}
-	data, _ := json.MarshalIndent(s, "", "  ")
-	if err := ioutil.WriteFile("/kratix/metadata/status.json", data, 0644); err != nil {
-		log.Printf("WARNING: write status: %v", err)
+	pr, err := gh.getPullRequest(orchestrationOwner, orchestrationRepo, summary.Number)
+	if err != nil {
+		log.Printf("WARNING: re-fetch PR #%d for approval record: %v", summary.Number, err)
+		return nil
 	}
+	if !pr.Merged {
+		return nil
+	}
+	return pr
 }

@@ -146,7 +146,7 @@ func writeStatus(req Request, vaultName string) error {
 		return err
 	}
 
-	if err := ioutil.WriteFile("/kratix/metadata/status.json", data, 0644); err != nil {
+	if err := ioutil.WriteFile("/kratix/metadata/status.yaml", data, 0644); err != nil {
 		return err
 	}
 

@@ -33,6 +33,11 @@ type Request struct {
 		Location           string    `yaml:"location"`
 		Resources          Resources `yaml:"resources"`
 	} `yaml:"spec"`
+	// Status is read back by pr-watcher so the approval link written by
+	// configure survives into the Approved status (each stage is a fresh Job).
+	Status struct {
+		Approval Approval `yaml:"approval"`
+	} `yaml:"status"`
 }
 
 type Resources struct {
