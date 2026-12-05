@@ -32,7 +32,7 @@ jobs:
       - name: Install envtest binaries
         working-directory: tests/policy
         run: |
-          echo "KUBEBUILDER_ASSETS=$(go run sigs.k8s.io/controller-runtime/tools/setup-envtest@latest use ${ENVTEST_K8S_VERSION} -p path)" >> "$GITHUB_ENV"
+          echo "KUBEBUILDER_ASSETS=$(go run sigs.k8s.io/controller-runtime/tools/setup-envtest@v0.25.3 use ${ENVTEST_K8S_VERSION} -p path)" >> "$GITHUB_ENV"
 
       - name: Test
         working-directory: tests/policy

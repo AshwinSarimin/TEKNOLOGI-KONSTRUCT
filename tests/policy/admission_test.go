@@ -4,7 +4,7 @@
 // evaluates the policy with the business-unit-groups ConfigMap as params.
 // The manifests are read from disk, exactly as Argo CD applies them.
 //
-// Run: KUBEBUILDER_ASSETS=$(setup-envtest use 1.33.x -p path) go test ./...
+// Run: KUBEBUILDER_ASSETS=$(go run sigs.k8s.io/controller-runtime/tools/setup-envtest@v0.25.3 use 1.33.x --bin-dir ~/.cache/envtest -p path) go test ./...
 package policy
 
 import (
@@ -216,6 +216,8 @@ func isPolicyDenial(err error) bool {
 
 // waitForPolicy retries a create that the policy must deny until it is denied:
 // a ValidatingAdmissionPolicy takes effect asynchronously after it is created.
+// The denial must name request-owner: until the params ConfigMap is loaded,
+// parameterNotFoundAction denies with a "no params found" message instead.
 func (h *harness) waitForPolicy(t *testing.T) {
 	t.Helper()
 	client := h.as(t, commerceUser)
@@ -223,7 +225,7 @@ func (h *harness) waitForPolicy(t *testing.T) {
 	for i := 0; ; i++ {
 		name := fmt.Sprintf("probe-%d", i)
 		_, err := client.Create(context.Background(), request(name, "oidc:bob@x", "commerce"), metav1.CreateOptions{})
-		if isPolicyDenial(err) {
+		if isPolicyDenial(err) && strings.Contains(err.Error(), "request-owner") {
 			return
 		}
 		if err == nil {

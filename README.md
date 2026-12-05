@@ -749,7 +749,7 @@ offline (Go, downloads the envtest binaries):
 
 ```bash
 cd tests/policy
-export KUBEBUILDER_ASSETS="$(go run sigs.k8s.io/controller-runtime/tools/setup-envtest@latest use 1.33.x -p path)"
+export KUBEBUILDER_ASSETS="$(go run sigs.k8s.io/controller-runtime/tools/setup-envtest@v0.25.3 use 1.33.x --bin-dir ~/.cache/envtest -p path)"
 go test -v ./...
 ```
 
