@@ -85,7 +85,7 @@ function RequestTable({ kinds, config }: RequestTableProps) {
           onChange={event => setUnitChoice(event.target.value)}
           sx={{ minWidth: 220 }}
         >
-          <MenuItem value={MINE}>My business units</MenuItem>
+          <MenuItem value={MINE}>{user.isAdmin ? 'All business units' : 'My business units'}</MenuItem>
           {user.businessUnits.length > 1 &&
             user.businessUnits.map(unit => (
               <MenuItem key={unit} value={unit}>

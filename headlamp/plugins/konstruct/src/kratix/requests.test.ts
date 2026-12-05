@@ -65,6 +65,44 @@ describe('requestPhase', () => {
     expect(requestPhase(r)).toBe('Failed');
   });
 
+  it.each(['Ready', 'ConfigureWorkflowCompleted'])(
+    'is Failed when %s is False with a failure reason, even while approval is Pending',
+    type => {
+      const r = request({
+        status: {
+          approval: { state: 'Pending' },
+          conditions: [{ type, status: 'False', reason: 'PipelineFailed' }],
+        },
+      });
+      expect(requestPhase(r)).toBe('Failed');
+    }
+  );
+
+  it('matches the failure reason case-insensitively', () => {
+    const r = request({
+      status: { conditions: [{ type: 'Ready', status: 'False', reason: 'pipelinefailed' }] },
+    });
+    expect(requestPhase(r)).toBe('Failed');
+  });
+
+  it('is not Failed when Ready is False with a reason that is not a failure', () => {
+    const r = request({
+      status: { conditions: [{ type: 'Ready', status: 'False', reason: 'Pending' }] },
+    });
+    expect(requestPhase(r)).toBe('InProgress');
+  });
+
+  it('is not Failed for a failure reason on another condition type or a True status', () => {
+    const other = request({
+      status: { conditions: [{ type: 'Healthy', status: 'False', reason: 'CheckFailed' }] },
+    });
+    expect(requestPhase(other)).toBe('InProgress');
+    const ready = request({
+      status: { conditions: [{ type: 'Ready', status: 'True', reason: 'NotFailed' }] },
+    });
+    expect(requestPhase(ready)).toBe('InProgress');
+  });
+
   it('is Ready when Reconciled is True and no approval is pending', () => {
     expect(requestPhase(request({ status: { conditions: [reconciled('True')] } }))).toBe('Ready');
     expect(

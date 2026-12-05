@@ -20,8 +20,18 @@ describe('ApprovalCell', () => {
     const link = screen.getByRole('link');
     expect(link).toHaveAttribute('href', 'https://git.example.com/state/pull/42');
     expect(link).toHaveAttribute('target', '_blank');
-    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
+
+  it.each(['javascript:alert(1)', 'data:text/html,<b>x</b>', 'not a url'])(
+    'renders no link for the unsafe or malformed URL %s, but still the state',
+    url => {
+      render(<ApprovalCell approval={{ state: 'Pending', url }} />);
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(screen.queryByText(url)).not.toBeInTheDocument();
+      expect(screen.getByText('Pending')).toBeInTheDocument();
+    }
+  );
 
   it('renders no link without a URL', () => {
     render(<ApprovalCell approval={{ state: 'Pending' }} />);
@@ -35,6 +45,11 @@ describe('ApprovalCell', () => {
       />
     );
     expect(screen.getByText(/reviewer/)).toBeInTheDocument();
+  });
+
+  it('shows an unparsable approval time as is', () => {
+    render(<ApprovalCell approval={{ state: 'Approved', approvedBy: 'reviewer', approvedAt: 'soon' }} />);
+    expect(screen.getByText('by reviewer on soon')).toBeInTheDocument();
   });
 
   it('is empty without an approval', () => {

@@ -98,15 +98,31 @@ export function requestKindsFromPromises(promises: KratixPromise[]): RequestKind
   return kinds;
 }
 
+/** Kratix condition types that report failure as `status: False` with a failure reason. */
+export const FAILURE_CONDITION_TYPES: readonly string[] = ['Ready', 'ConfigureWorkflowCompleted'];
+
+/** A reason that names a failure, for example `PipelineFailed`. */
+const FAILURE_REASON = /fail/i;
+
 /**
  * Sums up where a request stands, in order of what needs attention first:
- * a failed pipeline, then an approval that is still pending, then the
- * Kratix `Reconciled` condition.
+ * a failure (a failed pipeline, or a `Ready` or `ConfigureWorkflowCompleted`
+ * condition that is False with a failure reason), then an approval that is
+ * still pending, then the Kratix `Reconciled` condition.
  */
 export function requestPhase(request: KratixRequest): RequestPhase {
   const status = request.status;
   const pipelines = status?.kratix?.workflows?.pipelines ?? [];
   if (pipelines.some(p => p.phase === 'Failed')) {
+    return 'Failed';
+  }
+  const failedCondition = status?.conditions?.some(
+    c =>
+      FAILURE_CONDITION_TYPES.includes(c.type) &&
+      c.status === 'False' &&
+      FAILURE_REASON.test(c.reason ?? '')
+  );
+  if (failedCondition) {
     return 'Failed';
   }
   if (status?.approval?.state === 'Pending') {

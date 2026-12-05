@@ -1,5 +1,6 @@
 import { Box, Chip, Link, Typography } from '@mui/material';
 import type { Approval } from './requests';
+import { safeHttpUrl } from './urls';
 
 const colorForState: Record<Approval['state'], 'success' | 'warning' | 'error'> = {
   Pending: 'warning',
@@ -12,16 +13,21 @@ export interface ApprovalCellProps {
   approval?: Approval;
 }
 
+/** A readable local time, or the raw value when it is not a valid timestamp. */
+function formatTime(value: string): string {
+  return isNaN(Date.parse(value)) ? value : new Date(value).toLocaleString();
+}
+
 /** Shows a request's approval: its state, a link to where it is decided, and who approved. */
 export default function ApprovalCell({ approval }: ApprovalCellProps) {
   if (!approval) {
     return null;
   }
   const approver = approval.approvedBy
-    ? `by ${approval.approvedBy}${
-        approval.approvedAt ? ` on ${new Date(approval.approvedAt).toLocaleString()}` : ''
-      }`
+    ? `by ${approval.approvedBy}${approval.approvedAt ? ` on ${formatTime(approval.approvedAt)}` : ''}`
     : undefined;
+  // Only http(s) links: the URL comes from the request status.
+  const url = safeHttpUrl(approval.url);
 
   return (
     <Box display="flex" alignItems="center" gap={1} flexWrap="wrap">
@@ -31,8 +37,8 @@ export default function ApprovalCell({ approval }: ApprovalCellProps) {
         label={approval.state}
         color={colorForState[approval.state] ?? 'default'}
       />
-      {approval.url && (
-        <Link href={approval.url} target="_blank" rel="noopener noreferrer">
+      {url && (
+        <Link href={url} target="_blank" rel="noopener noreferrer">
           Review
         </Link>
       )}
