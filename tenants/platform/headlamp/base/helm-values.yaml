@@ -20,6 +20,50 @@ config:
     # Non-empty so the chart passes -oidc-callback-url; the value itself comes
     # from OIDC_CALLBACK_URL in the Secret.
     callbackURL: "https://headlamp.konstruct.teknologik8s.nl/oidc-callback"
+  # The Konstruct plugin, copied here by the initContainer below.
+  pluginsDir: /headlamp/plugins
+
+# Pull secret for the plugin image (configs/acr-credentials.yaml).
+imagePullSecrets:
+- name: acr-credentials
+
+# The Konstruct plugin (headlamp/plugins/konstruct). CI
+# (.github/workflows/build-headlamp-plugin.yaml) builds the image and commits
+# its tag (the commit SHA) here; never :latest.
+initContainers:
+- name: konstruct-plugin
+  image: teknologieur1acr.azurecr.io/headlamp-plugin-konstruct:13fb0fb3531f307cbd8905841b36d40d7cc4f3b2
+  imagePullPolicy: IfNotPresent
+  command: [sh, -c, "cp -R /plugins/konstruct /headlamp/plugins/"]
+  volumeMounts:
+  - name: plugins
+    mountPath: /headlamp/plugins
+  securityContext:
+    runAsNonRoot: true
+    privileged: false
+    runAsUser: 100
+    runAsGroup: 101
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
+    seccompProfile:
+      type: RuntimeDefault
+  resources:
+    requests:
+      cpu: 10m
+      memory: 16Mi
+    limits:
+      memory: 32Mi
+
+volumes:
+- name: plugins
+  emptyDir:
+    sizeLimit: 16Mi
+volumeMounts:
+- name: plugins
+  mountPath: /headlamp/plugins
+  readOnly: true
 
 # Pod Security Standards (restricted), enforced on the namespace.
 podSecurityContext:
