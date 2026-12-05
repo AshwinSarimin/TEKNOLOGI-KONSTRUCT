@@ -137,7 +137,7 @@
   Expected: FAIL, because the functions are undefined.
 - [ ] **Step 3: Implement** the three functions. Call them from `configure.go` and `watcher.go`.
   - The watcher reads the existing `status.approval.url` from `/kratix/input/object.yaml`, so `approved` still carries the link.
-  - On a PR closed without merging, write `rejectedStatus` before `log.Fatalf`.
+  - On a PR closed without merging, write `rejectedStatus` with a `message`, then `workflow-control.yaml` with `suspend: true`, and exit 0 (Kratix does not apply status after a failed container).
 - [ ] **Step 4: Run it and check that it passes.** The existing `approval_test.go` must also pass. Don't change it unless a removed field forces you to, and say so in the PR.
 - [ ] **Step 5:** Run `kubectl kustomize promises/team-onboarding`. Expected: it renders.
 
