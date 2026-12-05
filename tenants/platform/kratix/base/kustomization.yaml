@@ -13,3 +13,5 @@ resources:
   - configs/workload/terraform-credentials.yaml
   - configs/workload/networkpolicy.yaml
   - configs/workload/ownership-rbac.yaml
+  - configs/workload/business-unit-groups.yaml
+  - configs/workload/request-admission-policy.yaml

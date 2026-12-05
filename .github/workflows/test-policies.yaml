@@ -1,0 +1,39 @@
+name: Test admission policies
+
+# Runs the ValidatingAdmissionPolicy tests (tests/policy) against a real
+# kube-apiserver from envtest. No secrets, no environment.
+on:
+  pull_request:
+    paths:
+      - 'tests/policy/**'
+      - 'tenants/platform/kratix/**'
+      - 'promises/*/rbac.yaml'
+      - '.github/workflows/test-policies.yaml'
+
+permissions:
+  contents: read
+
+env:
+  # Same minor as the hub cluster (k3s v1.33).
+  ENVTEST_K8S_VERSION: '1.33.x'
+
+jobs:
+  test:
+    name: Policy tests (envtest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tests/policy/go.mod
+          cache-dependency-path: tests/policy/go.sum
+
+      - name: Install envtest binaries
+        working-directory: tests/policy
+        run: |
+          echo "KUBEBUILDER_ASSETS=$(go run sigs.k8s.io/controller-runtime/tools/setup-envtest@v0.25.3 use ${ENVTEST_K8S_VERSION} -p path)" >> "$GITHUB_ENV"
+
+      - name: Test
+        working-directory: tests/policy
+        run: go test -v ./...

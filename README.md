@@ -721,8 +721,37 @@ For the workload cluster use `k3d-k3d-teknologi-workload-cluster` and port `8091
 
 Headlamp: `https://headlamp.konstruct.teknologik8s.nl`, sign in with Entra ID.
 Members of the `konstruct-*` groups can view Promises and the requests in
-`kratix-workloads`; requesting comes in a later change. Members of
-`konstruct-platform-core` are cluster-admin on the hub.
+`kratix-workloads`. Members of `konstruct-platform-core` are cluster-admin on
+the hub.
+
+Who can request which Promise (`promises/<name>/rbac.yaml`; no group can
+delete a request):
+
+| Promise | Groups |
+|---|---|
+| namespace | platform-core, product, research, commerce |
+| keyvault | platform-core, product, research |
+| storage-account | platform-core |
+| storage-account-terraform | platform-core |
+| team-onboarding | platform-core, product, research, commerce |
+
+A request created or changed with an Entra identity (Headlamp, kubectl) must
+carry, checked by the ValidatingAdmissionPolicy `konstruct-request-admission`:
+
+- the annotation `teknologi.io/request-owner: oidc:<email>`, the signed-in user;
+- the label `teknologi.io/business-unit`: `platform-core`, `product`,
+  `research` or `commerce` (the keys of the ConfigMap
+  `kratix-workloads/business-unit-groups`). The user must be in that business
+  unit's group; Platform Core may use any. The label cannot change afterwards.
+
+Backstage and the REST API are not checked by the policy. Test the policy
+offline (Go, downloads the envtest binaries):
+
+```bash
+cd tests/policy
+export KUBEBUILDER_ASSETS="$(go run sigs.k8s.io/controller-runtime/tools/setup-envtest@v0.25.3 use 1.33.x --bin-dir ~/.cache/envtest -p path)"
+go test -v ./...
+```
 
 ### After a reboot
 

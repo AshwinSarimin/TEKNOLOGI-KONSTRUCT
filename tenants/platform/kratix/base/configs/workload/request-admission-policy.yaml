@@ -1,0 +1,93 @@
+# Checks requests that people create or change with their own Entra identity
+# (users "oidc:*": Headlamp, kubectl). Backstage, the REST API and the Kratix
+# controllers are not matched.
+#
+# - Owner: on CREATE the teknologi.io/request-owner annotation must be the
+#   user; on UPDATE the old and the new owner must both be the user.
+# - Business unit: on CREATE the teknologi.io/business-unit label must be a
+#   key of the business-unit-groups ConfigMap, and the user must be in that
+#   key's group (Platform Core may use any business unit). On UPDATE the label
+#   cannot change.
+#
+# Tests: tests/policy (Go, envtest).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: konstruct-request-admission
+spec:
+  failurePolicy: Fail
+  paramKind:
+    apiVersion: v1
+    kind: ConfigMap
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: kratix-workloads
+    resourceRules:
+    - apiGroups: [marketplace.kratix.io]
+      apiVersions: ["*"]
+      operations: [CREATE, UPDATE]
+      resources: ["*"]
+  matchConditions:
+  - name: oidc-users-only
+    expression: request.userInfo.username.startsWith('oidc:')
+  variables:
+  - name: user
+    expression: request.userInfo.username
+  - name: userGroups
+    expression: "has(request.userInfo.groups) ? request.userInfo.groups : []"
+  - name: owner
+    expression: >-
+      has(object.metadata.annotations) && 'teknologi.io/request-owner' in object.metadata.annotations
+      ? object.metadata.annotations['teknologi.io/request-owner'] : ''
+  - name: oldOwner
+    expression: >-
+      oldObject != null && has(oldObject.metadata.annotations) && 'teknologi.io/request-owner' in oldObject.metadata.annotations
+      ? oldObject.metadata.annotations['teknologi.io/request-owner'] : ''
+  - name: bu
+    expression: >-
+      has(object.metadata.labels) && 'teknologi.io/business-unit' in object.metadata.labels
+      ? object.metadata.labels['teknologi.io/business-unit'] : ''
+  - name: oldBu
+    expression: >-
+      oldObject != null && has(oldObject.metadata.labels) && 'teknologi.io/business-unit' in oldObject.metadata.labels
+      ? oldObject.metadata.labels['teknologi.io/business-unit'] : ''
+  - name: buGroups
+    expression: "has(params.data) ? params.data : {}"
+  - name: isPlatformCore
+    expression: >-
+      'platform-core' in variables.buGroups && variables.buGroups['platform-core'] in variables.userGroups
+  validations:
+  - expression: request.operation != 'CREATE' || variables.owner == variables.user
+    messageExpression: >-
+      'annotation teknologi.io/request-owner must be "' + variables.user + '", got "' + variables.owner + '"'
+  - expression: >-
+      request.operation != 'UPDATE' || (variables.oldOwner == variables.user && variables.owner == variables.user)
+    messageExpression: >-
+      'annotation teknologi.io/request-owner must stay "' + variables.user + '": only the owner may change a request and the owner cannot change'
+  - expression: request.operation != 'CREATE' || variables.bu != ''
+    message: label teknologi.io/business-unit is required
+  - expression: >-
+      request.operation != 'CREATE' || variables.bu == '' || variables.bu in variables.buGroups
+    messageExpression: >-
+      'label teknologi.io/business-unit "' + variables.bu + '" is not a business unit (ConfigMap kratix-workloads/business-unit-groups)'
+  - expression: >-
+      request.operation != 'CREATE' || !(variables.bu in variables.buGroups)
+      || variables.isPlatformCore || variables.buGroups[variables.bu] in variables.userGroups
+    messageExpression: >-
+      'label teknologi.io/business-unit "' + variables.bu + '": you are not a member of that business unit'
+  - expression: request.operation != 'UPDATE' || variables.bu == variables.oldBu
+    messageExpression: >-
+      'label teknologi.io/business-unit cannot change (was "' + variables.oldBu + '", got "' + variables.bu + '")'
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: konstruct-request-admission
+spec:
+  policyName: konstruct-request-admission
+  validationActions: [Deny]
+  paramRef:
+    name: business-unit-groups
+    namespace: kratix-workloads
+    parameterNotFoundAction: Deny

@@ -1,0 +1,15 @@
+# Business unit -> Entra group, as the hub API server names it
+# ("oidc:<group object ID>", scripts/k3d-up.sh). Params of the
+# ValidatingAdmissionPolicy konstruct-request-admission
+# (request-admission-policy.yaml); the Headlamp plugin reads it to pick the
+# teknologi.io/business-unit label of a request.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: business-unit-groups
+  namespace: kratix-workloads
+data:
+  platform-core: "oidc:f9863138-c260-46b4-bd2e-6f1525df9b15"
+  product: "oidc:3d9e6a13-c479-4d12-8f85-38b1ccb8236b"
+  research: "oidc:ee30e4b0-08d2-4327-9ad2-f16d7fda862e"
+  commerce: "oidc:e09d0b83-07d9-405b-b9de-ee6b79478fe9"
