@@ -534,12 +534,10 @@ kubectl --context k3d-k3d-teknologi-hub-cluster -n kratix-workloads \
 
 ### Backstage requests and business units
 
-Every Backstage request template (namespace, KeyVault, storage account, platform
-capabilities and the onboarding wizard) has a required **Business unit** field with
-the values `platform-core`, `product`, `research` or `commerce`. The namespace,
-KeyVault, storage account and onboarding templates write it as the label
-`teknologi.io/business-unit` on the request in `kratix-workloads`. The platform
-capabilities template has no request step yet, so it writes no label.
+The Backstage request templates (namespace, KeyVault, storage account and the onboarding
+wizard) have a required **Business unit** field with the values `platform-core`,
+`product`, `research` or `commerce`. They write it as the label
+`teknologi.io/business-unit` on the request in `kratix-workloads`.
 The Headlamp business-unit view filters on this label. Requests without the label
 (created before this change, or through the REST API without it) appear only in the
 "All" view, with business unit `-`.

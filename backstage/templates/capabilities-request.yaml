@@ -24,15 +24,9 @@ spec:
         > ℹ️ Available to **platform teams only** (Platform Core, Research, Product).
       required:
         - platformTeam
-        - businessUnit
         - environment
         - systemName
       properties:
-        businessUnit:
-          title: Business unit
-          type: string
-          description: Business unit that owns these requests. Shown in the Headlamp business-unit view.
-          enum: [platform-core, product, research, commerce]
         platformTeam:
           title: Platform Team
           type: string
