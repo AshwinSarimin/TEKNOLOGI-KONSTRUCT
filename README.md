@@ -717,6 +717,12 @@ reconciles the Kustomize resources, not Helm. The hub server cannot patch or
 delete workload objects through the UI; sync and prune run through the
 application-controller.
 
+Argo CD does not watch the kinds under `configs.cm.resourceExclusionsAdditional`
+in `tenants/platform/argocd/base/helm-values.yaml` (Crossplane revisions and
+managed resources, Kratix Works, k3s and Traefik Hub kinds, among others).
+Before you manage one of those kinds from Git, remove it from that list and run
+`scripts/bootstrap.sh` again.
+
 On a fresh workload cluster, Argo CD applies everything already in
 `TEKNOLOGI-KONSTRUCT-STATE` under `k3d-teknologi-workload-cluster/`, including
 Crossplane resources for Azure. Review that folder before bootstrapping.
