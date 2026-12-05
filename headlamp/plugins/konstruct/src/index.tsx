@@ -1,8 +1,9 @@
 import { registerRoute, registerSidebarEntry } from '@kinvolk/headlamp-plugin/lib';
 import { SectionBox } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
-import { Typography } from '@mui/material';
 import { konstruktConfig } from './konstrukt.config';
 import RequestList from './kratix/RequestList';
+import RequestPage from './kratix/RequestPage';
+import { formModules } from './promises/registry';
 
 registerSidebarEntry({
   parent: null,
@@ -31,10 +32,9 @@ registerRoute({
   sidebar: 'platform-request',
   name: 'platform-request',
   exact: true,
-  // Placeholder until the request forms exist.
   component: () => (
     <SectionBox title="Request">
-      <Typography>Request forms are not available yet.</Typography>
+      <RequestPage config={konstruktConfig} formModules={formModules} />
     </SectionBox>
   ),
 });

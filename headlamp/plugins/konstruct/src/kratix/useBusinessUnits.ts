@@ -48,6 +48,10 @@ export function useCurrentUser(): { user: CurrentUser | null; error: string | nu
 }
 
 export interface UserBusinessUnits {
+  /** The signed-in user's Kubernetes username; '' while loading or on error. */
+  username: string;
+  /** The signed-in user's groups; empty while loading or on error. */
+  groups: string[];
   /** The business units the user belongs to (every unit for an admin), sorted. */
   businessUnits: string[];
   /** True if the user is a member of the admin business unit. */
@@ -57,8 +61,8 @@ export interface UserBusinessUnits {
 }
 
 /**
- * The signed-in user's business units, from their groups and the business
- * unit ConfigMap named in the config.
+ * Who the signed-in user is and which business units they belong to, from
+ * their groups and the business unit ConfigMap named in the config.
  */
 export function useUserBusinessUnits(config: KratixPluginConfig): UserBusinessUnits {
   const { user, error: userError } = useCurrentUser();
@@ -70,11 +74,20 @@ export function useUserBusinessUnits(config: KratixPluginConfig): UserBusinessUn
   return useMemo(() => {
     const error = userError ?? (configMapError ? configMapError.message : null);
     if (error || !user || !configMap) {
-      return { businessUnits: [], isAdmin: false, loading: !error, error };
+      return {
+        username: '',
+        groups: [],
+        businessUnits: [],
+        isAdmin: false,
+        loading: !error,
+        error,
+      };
     }
     const mapping = configMap.data ?? {};
     const adminGroup = mapping[config.adminBusinessUnit];
     return {
+      username: user.username,
+      groups: user.groups,
       businessUnits: businessUnitsForGroups(user.groups, mapping, config.adminBusinessUnit),
       isAdmin: adminGroup !== undefined && user.groups.includes(adminGroup),
       loading: false,
