@@ -48,7 +48,7 @@ spec:
           title: Business unit
           type: string
           description: Business unit that owns this request. Shown in the Headlamp business-unit view.
-          enum: [platform-core, product, research, commerce]
+          enum: [platform-core, product, research]
         location:
           title: Azure Region
           type: string

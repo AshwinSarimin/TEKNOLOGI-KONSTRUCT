@@ -138,21 +138,36 @@ spec:
         > ℹ️ KeyVault and Storage Account are available to Product, Research, and
         > Platform Core teams only.
       properties:
+        # Entered in step 2 (the form data is shared across steps); hidden here
+        # so that the dependency below can offer KeyVault and Storage Account
+        # to every business unit except commerce (policy konstruct-commerce-resources).
+        businessUnit:
+          type: string
+          ui:widget: hidden
         requestNamespace:
           title: Kubernetes Namespace
           type: boolean
           description: A dedicated Kubernetes namespace on the workload cluster — isolated compute for your team's workloads
           default: true
-        requestKeyVault:
-          title: Azure KeyVault
-          type: boolean
-          description: A secrets vault for storing credentials, API keys and certificates — required if your services consume sensitive configuration
-          default: false
-        requestStorage:
-          title: Azure Storage Account
-          type: boolean
-          description: Blob and file storage in Azure — use this for artefact storage, data pipelines or log archiving
-          default: false
+      dependencies:
+        businessUnit:
+          oneOf:
+            - properties:
+                businessUnit:
+                  enum: [commerce]
+            - properties:
+                businessUnit:
+                  enum: [platform-core, product, research]
+                requestKeyVault:
+                  title: Azure KeyVault
+                  type: boolean
+                  description: A secrets vault for storing credentials, API keys and certificates — required if your services consume sensitive configuration
+                  default: false
+                requestStorage:
+                  title: Azure Storage Account
+                  type: boolean
+                  description: Blob and file storage in Azure — use this for artefact storage, data pipelines or log archiving
+                  default: false
 
     # ── Step 6: Request resource provisioning ────────────────────────────────
     - title: Request resource provisioning
@@ -289,5 +304,7 @@ spec:
             location: ${{ parameters.storageRegion }}
             resources:
               namespace: ${{ parameters.requestNamespace }}
-              keyvault: ${{ parameters.requestKeyVault }}
-              storageAccount: ${{ parameters.requestStorage }}
+              # Always false for commerce, also when a value from another
+              # business unit stayed in the form data after going back.
+              keyvault: ${{ parameters.businessUnit != 'commerce' and parameters.requestKeyVault == true }}
+              storageAccount: ${{ parameters.businessUnit != 'commerce' and parameters.requestStorage == true }}

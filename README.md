@@ -781,6 +781,11 @@ carry, checked by the ValidatingAdmissionPolicy `konstruct-request-admission`:
   `kratix-workloads/business-unit-groups`). The user must be in that business
   unit's group; Platform Core may use any. The label cannot change afterwards.
 
+Business unit `commerce` gets a namespace only: for every requester, the
+policy `konstruct-commerce-resources` denies commerce KeyVault and Storage Account
+requests and TeamOnboarding requests with `resources.keyvault` or
+`resources.storageAccount`. Backstage does not offer these options to commerce.
+
 In Headlamp, the plugin adds a **Platform** section to the sidebar:
 
 - **Request**: pick a Promise, fill in its form and submit. The request is
@@ -792,8 +797,8 @@ In Headlamp, the plugin adds a **Platform** section to the sidebar:
   status and, for TeamOnboarding, the approval state and a link to the pull
   request. Platform Core can switch to **All**.
 
-Backstage and the REST API are not checked by the policy. Test the policy
-offline (Go, downloads the envtest binaries):
+Backstage and the REST API are not checked by `konstruct-request-admission`.
+Test the policies offline (Go, downloads the envtest binaries):
 
 ```bash
 cd tests/policy
