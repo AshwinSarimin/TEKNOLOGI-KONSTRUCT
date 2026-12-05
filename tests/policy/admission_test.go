@@ -57,17 +57,17 @@ var manifests = []string{
 	"tenants/platform/kratix/base/configs/workload/request-admission-policy.yaml",
 }
 
-// The smallest NamespaceRequest CRD that the policy can match.
-func testCRD() *apiextensionsv1.CustomResourceDefinition {
+// The smallest CRD that the policies can match: spec is free-form.
+func testCRD(plural, kind string) *apiextensionsv1.CustomResourceDefinition {
 	preserve := true
 	return &apiextensionsv1.CustomResourceDefinition{
-		ObjectMeta: metav1.ObjectMeta{Name: "namespacerequests.marketplace.kratix.io"},
+		ObjectMeta: metav1.ObjectMeta{Name: plural + ".marketplace.kratix.io"},
 		Spec: apiextensionsv1.CustomResourceDefinitionSpec{
 			Group: "marketplace.kratix.io",
 			Scope: apiextensionsv1.NamespaceScoped,
 			Names: apiextensionsv1.CustomResourceDefinitionNames{
-				Plural: "namespacerequests", Singular: "namespacerequest",
-				Kind: "NamespaceRequest", ListKind: "NamespaceRequestList",
+				Plural: plural, Singular: strings.ToLower(kind),
+				Kind: kind, ListKind: kind + "List",
 			},
 			Versions: []apiextensionsv1.CustomResourceDefinitionVersion{{
 				Name: "v1alpha1", Served: true, Storage: true,
@@ -82,6 +82,23 @@ func testCRD() *apiextensionsv1.CustomResourceDefinition {
 			}},
 		},
 	}
+}
+
+// The request kinds of the Promises (plural -> kind).
+var requestKinds = map[string]string{
+	"namespacerequests":               "NamespaceRequest",
+	"keyvaultrequests":                "KeyVaultRequest",
+	"storageaccountrequests":          "StorageAccountRequest",
+	"storageaccountterraformrequests": "StorageAccountTerraformRequest",
+	"teamonboardingrequests":          "TeamOnboardingRequest",
+}
+
+func testCRDs() []*apiextensionsv1.CustomResourceDefinition {
+	var crds []*apiextensionsv1.CustomResourceDefinition
+	for plural, kind := range requestKinds {
+		crds = append(crds, testCRD(plural, kind))
+	}
+	return crds
 }
 
 type user struct {
@@ -109,7 +126,8 @@ func repoRoot(t *testing.T) string {
 	return root
 }
 
-func startEnv(t *testing.T) *harness {
+// startEnv starts envtest with the request CRDs and applies files from disk.
+func startEnv(t *testing.T, files ...string) *harness {
 	t.Helper()
 	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
 		t.Fatal("KUBEBUILDER_ASSETS is not set: run setup-envtest use 1.33.x -p path")
@@ -118,7 +136,7 @@ func startEnv(t *testing.T) *harness {
 	// on by default in 1.30+; envtest's default admission plugins include it.
 	env := &envtest.Environment{
 		CRDInstallOptions: envtest.CRDInstallOptions{
-			CRDs: []*apiextensionsv1.CustomResourceDefinition{testCRD()},
+			CRDs: testCRDs(),
 		},
 		ErrorIfCRDPathMissing: false,
 	}
@@ -136,47 +154,48 @@ func startEnv(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 	h := &harness{cfg: cfg, admin: admin}
-	h.applyManifests(t)
+	for _, rel := range files {
+		h.applyFile(t, rel, nil)
+	}
 	return h
 }
 
-func (h *harness) applyManifests(t *testing.T) {
+// applyFile creates the objects of one manifest file; when keep is set, only
+// the objects for which it returns true.
+func (h *harness) applyFile(t *testing.T, rel string, keep func(*unstructured.Unstructured) bool) {
 	t.Helper()
 	dc, err := discovery.NewDiscoveryClientForConfig(h.cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 	mapper := restmapper.NewDeferredDiscoveryRESTMapper(memory.NewMemCacheClient(dc))
-	root := repoRoot(t)
-	for _, rel := range manifests {
-		data, err := os.ReadFile(filepath.Join(root, rel))
-		if err != nil {
-			t.Fatalf("read %s: %v", rel, err)
+	data, err := os.ReadFile(filepath.Join(repoRoot(t), rel))
+	if err != nil {
+		t.Fatalf("read %s: %v", rel, err)
+	}
+	dec := utilyaml.NewYAMLOrJSONDecoder(bytes.NewReader(data), 4096)
+	for {
+		var obj unstructured.Unstructured
+		if err := dec.Decode(&obj.Object); err != nil {
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			t.Fatalf("decode %s: %v", rel, err)
 		}
-		dec := utilyaml.NewYAMLOrJSONDecoder(bytes.NewReader(data), 4096)
-		for {
-			var obj unstructured.Unstructured
-			if err := dec.Decode(&obj.Object); err != nil {
-				if errors.Is(err, io.EOF) {
-					break
-				}
-				t.Fatalf("decode %s: %v", rel, err)
-			}
-			if len(obj.Object) == 0 {
-				continue
-			}
-			gvk := obj.GroupVersionKind()
-			mapping, err := mapper.RESTMapping(gvk.GroupKind(), gvk.Version)
-			if err != nil {
-				t.Fatalf("map %s %s: %v", rel, gvk, err)
-			}
-			var ri dynamic.ResourceInterface = h.admin.Resource(mapping.Resource)
-			if obj.GetNamespace() != "" {
-				ri = h.admin.Resource(mapping.Resource).Namespace(obj.GetNamespace())
-			}
-			if _, err := ri.Create(context.Background(), &obj, metav1.CreateOptions{}); err != nil {
-				t.Fatalf("create %s %s/%s from %s: %v", gvk.Kind, obj.GetNamespace(), obj.GetName(), rel, err)
-			}
+		if len(obj.Object) == 0 || (keep != nil && !keep(&obj)) {
+			continue
+		}
+		gvk := obj.GroupVersionKind()
+		mapping, err := mapper.RESTMapping(gvk.GroupKind(), gvk.Version)
+		if err != nil {
+			t.Fatalf("map %s %s: %v", rel, gvk, err)
+		}
+		var ri dynamic.ResourceInterface = h.admin.Resource(mapping.Resource)
+		if obj.GetNamespace() != "" {
+			ri = h.admin.Resource(mapping.Resource).Namespace(obj.GetNamespace())
+		}
+		if _, err := ri.Create(context.Background(), &obj, metav1.CreateOptions{}); err != nil {
+			t.Fatalf("create %s %s/%s from %s: %v", gvk.Kind, obj.GetNamespace(), obj.GetName(), rel, err)
 		}
 	}
 }
@@ -211,7 +230,12 @@ func request(name, owner, bu string) *unstructured.Unstructured {
 
 // isPolicyDenial is true when err is a denial by this policy (not RBAC).
 func isPolicyDenial(err error) bool {
-	return err != nil && (apierrors.IsInvalid(err) || apierrors.IsForbidden(err)) && strings.Contains(err.Error(), policyName)
+	return isDenialBy(err, policyName)
+}
+
+// isDenialBy is true when err is a denial by the named policy (not RBAC).
+func isDenialBy(err error, policy string) bool {
+	return err != nil && (apierrors.IsInvalid(err) || apierrors.IsForbidden(err)) && strings.Contains(err.Error(), policy)
 }
 
 // waitForPolicy retries a create that the policy must deny until it is denied:
@@ -239,7 +263,7 @@ func (h *harness) waitForPolicy(t *testing.T) {
 }
 
 func TestRequestAdmission(t *testing.T) {
-	h := startEnv(t)
+	h := startEnv(t, manifests...)
 	h.waitForPolicy(t)
 
 	cases := []struct {
