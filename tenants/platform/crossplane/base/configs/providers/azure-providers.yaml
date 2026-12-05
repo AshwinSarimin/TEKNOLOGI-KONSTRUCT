@@ -1,72 +1,3 @@
-# Go GC tuning: GOGC=50, GOMEMLIMIT a soft heap target (~1.5x measured usage).
-apiVersion: pkg.crossplane.io/v1beta1
-kind: DeploymentRuntimeConfig
-metadata:
-  name: upbound-provider-azure-keyvault
-  annotations:
-    argocd.argoproj.io/sync-wave: "0"
-spec:
-  deploymentTemplate:
-    spec:
-      selector: {}
-      template:
-        spec:
-          containers:
-          - name: package-runtime
-            env:
-            - name: GOGC
-              value: "50"
-            - name: GOMEMLIMIT
-              value: 144MiB
----
-# Go GC tuning: GOGC=50, GOMEMLIMIT a soft heap target (~1.5x measured usage).
-apiVersion: pkg.crossplane.io/v1beta1
-kind: DeploymentRuntimeConfig
-metadata:
-  name: upbound-provider-azure-storage
-  annotations:
-    argocd.argoproj.io/sync-wave: "0"
-spec:
-  deploymentTemplate:
-    spec:
-      selector: {}
-      template:
-        spec:
-          containers:
-          - name: package-runtime
-            env:
-            - name: GOGC
-              value: "50"
-            - name: GOMEMLIMIT
-              value: 160MiB
----
-# Crossplane's own 'default' runtime config, used by every package without a
-# runtimeConfigRef. Today that is only upbound-provider-family-azure, which
-# Crossplane installs as a dependency (no Provider manifest here).
-# Go GC tuning: GOGC=50, GOMEMLIMIT a soft heap target (~1.5x measured usage).
-apiVersion: pkg.crossplane.io/v1beta1
-kind: DeploymentRuntimeConfig
-metadata:
-  name: default
-  annotations:
-    argocd.argoproj.io/sync-wave: "0"
-    # Crossplane owns this object and only recreates it on its own restart:
-    # Argo CD must never prune or delete it.
-    argocd.argoproj.io/sync-options: Prune=false,Delete=false
-spec:
-  deploymentTemplate:
-    spec:
-      selector: {}
-      template:
-        spec:
-          containers:
-          - name: package-runtime
-            env:
-            - name: GOGC
-              value: "50"
-            - name: GOMEMLIMIT
-              value: 192MiB
----
 apiVersion: pkg.crossplane.io/v1
 kind: Provider
 metadata:
@@ -75,8 +6,6 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   package: xpkg.upbound.io/upbound/provider-azure-keyvault:v1.3.0
-  runtimeConfigRef:
-    name: upbound-provider-azure-keyvault
 ---
 apiVersion: pkg.crossplane.io/v1
 kind: Provider
@@ -86,5 +15,3 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   package: xpkg.upbound.io/upbound/provider-azure-storage:v1.3.0
-  runtimeConfigRef:
-    name: upbound-provider-azure-storage

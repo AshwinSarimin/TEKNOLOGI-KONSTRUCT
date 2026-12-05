@@ -13,32 +13,3 @@ configs:
     policy.csv: |
       g, ashwin.sarimin@teknologi.nl, role:admin
     scopes: '[email]'
-
-# Go GC tuning for the local k3d clusters: GOGC=50 collects twice as often,
-# GOMEMLIMIT is a soft heap target (never an OOM kill). No memory limits are
-# set, so each GOMEMLIMIT is ~1.5x measured usage (2026-12-05), rounded up.
-# application-controller and repo-server differ per cluster: see the overlays.
-server:
-  env:
-    - name: GOGC
-      value: "50"
-    - name: GOMEMLIMIT
-      value: 48MiB
-applicationSet:
-  extraEnv:
-    - name: GOGC
-      value: "50"
-    - name: GOMEMLIMIT
-      value: 48MiB
-notifications:
-  extraEnv:
-    - name: GOGC
-      value: "50"
-    - name: GOMEMLIMIT
-      value: 48MiB
-dex:
-  env:
-    - name: GOGC
-      value: "50"
-    - name: GOMEMLIMIT
-      value: 48MiB

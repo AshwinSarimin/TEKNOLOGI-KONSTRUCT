@@ -28,17 +28,3 @@ server:
       - apiGroups: [argoproj.io]
         resources: [workflows]
         verbs: [create]
-
-# Go GC tuning (see base/helm-values.yaml): ~1.5x measured hub usage.
-controller:
-  env:
-    - name: GOGC
-      value: "50"
-    - name: GOMEMLIMIT
-      value: 512MiB
-repoServer:
-  env:
-    - name: GOGC
-      value: "50"
-    - name: GOMEMLIMIT
-      value: 112MiB

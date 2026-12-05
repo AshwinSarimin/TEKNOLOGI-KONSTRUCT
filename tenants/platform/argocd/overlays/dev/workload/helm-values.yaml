@@ -1,17 +1,3 @@
 configs:
   cm:
     url: https://argocd.workload.teknologik8s.nl:9443
-
-# Go GC tuning (see base/helm-values.yaml): ~1.5x measured workload usage.
-controller:
-  env:
-    - name: GOGC
-      value: "50"
-    - name: GOMEMLIMIT
-      value: 576MiB
-repoServer:
-  env:
-    - name: GOGC
-      value: "50"
-    - name: GOMEMLIMIT
-      value: 144MiB
