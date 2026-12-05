@@ -189,7 +189,7 @@ spec:
           - name: acr-credentials
           containers:
           - name: configure-team-onboarding
-            image: teknologieur1acr.azurecr.io/kratix-team-onboarding:52ae119af8af823d6e875a64f44d24f76d9cc086
+            image: teknologieur1acr.azurecr.io/kratix-team-onboarding:0ac6cf14022470529800b37c4b178ac5b6c624cd
             imagePullPolicy: Always
             securityContext:
               allowPrivilegeEscalation: false
@@ -234,7 +234,7 @@ spec:
                   name: github-app
                   key: privateKey
           - name: notify
-            image: teknologieur1acr.azurecr.io/kratix-notify:52ae119af8af823d6e875a64f44d24f76d9cc086
+            image: teknologieur1acr.azurecr.io/kratix-notify:0ac6cf14022470529800b37c4b178ac5b6c624cd
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:
@@ -274,7 +274,7 @@ spec:
           - name: acr-credentials
           containers:
           - name: pr-watcher
-            image: teknologieur1acr.azurecr.io/kratix-team-onboarding:52ae119af8af823d6e875a64f44d24f76d9cc086
+            image: teknologieur1acr.azurecr.io/kratix-team-onboarding:0ac6cf14022470529800b37c4b178ac5b6c624cd
             imagePullPolicy: Always
             securityContext:
               allowPrivilegeEscalation: false
@@ -324,5 +324,5 @@ spec:
                   name: platform-config
                   key: azureTenantId
           - name: ownership-gate
-            image: teknologieur1acr.azurecr.io/kratix-ownership:52ae119af8af823d6e875a64f44d24f76d9cc086
+            image: teknologieur1acr.azurecr.io/kratix-ownership:0ac6cf14022470529800b37c4b178ac5b6c624cd
             imagePullPolicy: Always
