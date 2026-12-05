@@ -7,3 +7,24 @@ resources:
   limits:
     cpu: 100m
     memory: 128Mi
+
+# Go GC tuning: GOGC=50 collects twice as often, GOMEMLIMIT is a soft heap
+# target (never an OOM kill). Controller: ~85% of its 128Mi limit. Webhook and
+# cert-controller have no limit: ~1.5x the highest measured usage (2026-12-05).
+extraEnv:
+  - name: GOGC
+    value: "50"
+  - name: GOMEMLIMIT
+    value: 108MiB
+webhook:
+  extraEnv:
+    - name: GOGC
+      value: "50"
+    - name: GOMEMLIMIT
+      value: 64MiB
+certController:
+  extraEnv:
+    - name: GOGC
+      value: "50"
+    - name: GOMEMLIMIT
+      value: 96MiB

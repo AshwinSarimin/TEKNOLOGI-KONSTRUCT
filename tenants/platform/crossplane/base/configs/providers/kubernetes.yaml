@@ -31,6 +31,19 @@ spec:
   serviceAccountTemplate:
     metadata:
       name: provider-kubernetes
+  # Go GC tuning: GOGC=50, GOMEMLIMIT a soft heap target (~1.5x measured usage)
+  deploymentTemplate:
+    spec:
+      selector: {}
+      template:
+        spec:
+          containers:
+          - name: package-runtime
+            env:
+            - name: GOGC
+              value: "50"
+            - name: GOMEMLIMIT
+              value: 32MiB
 ---
 apiVersion: pkg.crossplane.io/v1
 kind: Provider

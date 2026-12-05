@@ -5,3 +5,12 @@ resourcesCrossplane:
   requests:
     cpu: 100m
     memory: 256Mi
+
+# Go GC tuning: GOGC=50 collects twice as often. No GOMEMLIMIT here: the chart
+# already sets it from the container's memory limit (resourceFieldRef), and a
+# second GOMEMLIMIT entry would be a duplicate env key. Providers and functions
+# get GOGC and GOMEMLIMIT via DeploymentRuntimeConfigs in configs/.
+extraEnvVarsCrossplane:
+  GOGC: "50"
+extraEnvVarsRBACManager:
+  GOGC: "50"
