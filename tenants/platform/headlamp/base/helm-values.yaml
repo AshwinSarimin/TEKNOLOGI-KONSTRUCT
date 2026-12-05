@@ -32,7 +32,7 @@ imagePullSecrets:
 # its tag (the commit SHA) here; never :latest.
 initContainers:
 - name: konstruct-plugin
-  image: teknologieur1acr.azurecr.io/headlamp-plugin-konstruct:13fb0fb3531f307cbd8905841b36d40d7cc4f3b2
+  image: teknologieur1acr.azurecr.io/headlamp-plugin-konstruct:0ac6cf14022470529800b37c4b178ac5b6c624cd
   imagePullPolicy: IfNotPresent
   command: [sh, -c, "cp -R /plugins/konstruct /headlamp/plugins/"]
   volumeMounts:
