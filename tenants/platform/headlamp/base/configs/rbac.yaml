@@ -1,8 +1,13 @@
 # Read-only rights for people who sign in with Entra ID (Headlamp, or kubectl
 # with an Entra token). The hub API server maps the token's groups claim to
-# "oidc:<group object ID>" (scripts/k3d-up.sh). Request rights per team come
-# with the owner policy in a later change. Platform Core is the exception: it
-# gets cluster-admin (below).
+# "oidc:<group object ID>" (scripts/k3d-up.sh). Platform Core is the
+# exception: it gets cluster-admin (below).
+#
+# Request rights (create and update, never delete) are per Promise, in the
+# <promise>-requester RoleBindings in promises/*/rbac.yaml (Team Model). The
+# ValidatingAdmissionPolicy konstruct-request-admission
+# (tenants/platform/kratix/base/configs/workload) checks owner and business
+# unit on every request an Entra user creates or changes.
 #
 # Headlamp's own ServiceAccount is deliberately NOT bound here: every call
 # Headlamp makes uses the signed-in user's token (helm-values.yaml turns the
@@ -63,6 +68,42 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: promise-request-viewer
+subjects:
+- kind: Group
+  apiGroup: rbac.authorization.k8s.io
+  name: "oidc:f9863138-c260-46b4-bd2e-6f1525df9b15" # konstruct-platform-core
+- kind: Group
+  apiGroup: rbac.authorization.k8s.io
+  name: "oidc:3d9e6a13-c479-4d12-8f85-38b1ccb8236b" # konstruct-product
+- kind: Group
+  apiGroup: rbac.authorization.k8s.io
+  name: "oidc:ee30e4b0-08d2-4327-9ad2-f16d7fda862e" # konstruct-research
+- kind: Group
+  apiGroup: rbac.authorization.k8s.io
+  name: "oidc:e09d0b83-07d9-405b-b9de-ee6b79478fe9" # konstruct-commerce
+---
+# The Headlamp plugin reads the business unit -> group mapping to set the
+# teknologi.io/business-unit label of a new request.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: business-unit-groups-reader
+  namespace: kratix-workloads
+rules:
+- apiGroups: [""]
+  resources: [configmaps]
+  resourceNames: [business-unit-groups]
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: business-unit-groups-reader-konstruct-teams
+  namespace: kratix-workloads
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: business-unit-groups-reader
 subjects:
 - kind: Group
   apiGroup: rbac.authorization.k8s.io

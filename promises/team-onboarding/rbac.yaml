@@ -23,3 +23,17 @@ subjects:
 - kind: ServiceAccount
   name: default
   namespace: backstage
+# Entra groups, Team Model (who may request this Promise). The policy
+# konstruct-request-admission checks owner and business unit.
+- kind: Group
+  apiGroup: rbac.authorization.k8s.io
+  name: "oidc:f9863138-c260-46b4-bd2e-6f1525df9b15" # konstruct-platform-core
+- kind: Group
+  apiGroup: rbac.authorization.k8s.io
+  name: "oidc:3d9e6a13-c479-4d12-8f85-38b1ccb8236b" # konstruct-product
+- kind: Group
+  apiGroup: rbac.authorization.k8s.io
+  name: "oidc:ee30e4b0-08d2-4327-9ad2-f16d7fda862e" # konstruct-research
+- kind: Group
+  apiGroup: rbac.authorization.k8s.io
+  name: "oidc:e09d0b83-07d9-405b-b9de-ee6b79478fe9" # konstruct-commerce
