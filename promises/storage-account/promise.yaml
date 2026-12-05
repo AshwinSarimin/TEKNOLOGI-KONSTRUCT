@@ -174,7 +174,7 @@ spec:
           - name: acr-credentials
           containers:
           - name: configure-storage-account
-            image: teknologieur1acr.azurecr.io/kratix-storage-account:010aa23847be885b4d6392c370c41994133dab2d
+            image: teknologieur1acr.azurecr.io/kratix-storage-account:52ae119af8af823d6e875a64f44d24f76d9cc086
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:
@@ -185,10 +185,10 @@ spec:
               seccompProfile:
                 type: RuntimeDefault
           - name: ownership-gate
-            image: teknologieur1acr.azurecr.io/kratix-ownership:010aa23847be885b4d6392c370c41994133dab2d
+            image: teknologieur1acr.azurecr.io/kratix-ownership:52ae119af8af823d6e875a64f44d24f76d9cc086
             imagePullPolicy: Always
           - name: notify
-            image: teknologieur1acr.azurecr.io/kratix-notify:010aa23847be885b4d6392c370c41994133dab2d
+            image: teknologieur1acr.azurecr.io/kratix-notify:52ae119af8af823d6e875a64f44d24f76d9cc086
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:
