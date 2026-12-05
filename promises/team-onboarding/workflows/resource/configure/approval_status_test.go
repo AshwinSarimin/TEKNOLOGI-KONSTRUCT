@@ -2,13 +2,16 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"gopkg.in/yaml.v2"
 )
 
 // statusJSON round-trips a status map through JSON, the form Kratix reads
-// from /kratix/metadata/status.json, so omitempty is part of what we test.
+// from /kratix/metadata/status.yaml (JSON is valid YAML), so omitempty is part of what we test.
 func statusJSON(t *testing.T, s map[string]interface{}) map[string]interface{} {
 	t.Helper()
 	data, err := json.Marshal(s)
@@ -48,6 +51,19 @@ func assertCompleteStatus(t *testing.T, s map[string]interface{}, req Request) {
 	}
 }
 
+// assertNulledRecord checks approvedBy and approvedAt are present with a null
+// value: Kratix merges status as a JSON merge patch, and only an explicit null
+// removes a stale record from an earlier Approved write.
+func assertNulledRecord(t *testing.T, a map[string]interface{}) {
+	t.Helper()
+	for _, k := range []string{"approvedBy", "approvedAt"} {
+		v, ok := a[k]
+		if !ok || v != nil {
+			t.Fatalf("%s must be an explicit null, got present=%v value=%v: %v", k, ok, v, a)
+		}
+	}
+}
+
 func TestApprovalStatus(t *testing.T) {
 	req := approvalRequest()
 	const prURL = "https://github.com/AshwinSarimin/TEKNOLOGI-KONSTRUCT-STATE/pull/42"
@@ -62,9 +78,7 @@ func TestApprovalStatus(t *testing.T) {
 		if a["state"] != "Pending" || a["url"] != prURL {
 			t.Fatalf("approval = %v", a)
 		}
-		if _, ok := a["approvedBy"]; ok {
-			t.Fatalf("pending carries approvedBy: %v", a)
-		}
+		assertNulledRecord(t, a)
 	})
 
 	t.Run("approved", func(t *testing.T) {
@@ -105,8 +119,12 @@ func TestApprovalStatus(t *testing.T) {
 		if a["state"] != "Rejected" || a["url"] != prURL {
 			t.Fatalf("approval = %v", a)
 		}
-		if _, ok := a["approvedBy"]; ok {
-			t.Fatalf("rejected carries approvedBy: %v", a)
+		assertNulledRecord(t, a)
+		if s["phase"] != "approval-rejected" {
+			t.Fatalf("phase = %v", s["phase"])
+		}
+		if msg, _ := s["message"].(string); !strings.Contains(msg, prURL) || !strings.Contains(msg, "closed without merging") || !strings.Contains(msg, "resubmit") {
+			t.Fatalf("rejected message = %q", msg)
 		}
 	})
 }
@@ -164,5 +182,49 @@ func TestWatcherApprovalCarriesPreviousRecord(t *testing.T) {
 	got = watcherApproval(approved, live, pr)
 	if got.Status.Approval != (Approval{URL: "u2", ApprovedBy: "bob", ApprovedAt: "t1"}) {
 		t.Fatalf("merged PR not used: %+v", got.Status.Approval)
+	}
+}
+
+// A PR closed without merging writes Rejected and suspends the workflow,
+// instead of exiting non-zero (which would stop Kratix applying the status).
+func TestRejectApprovalWritesStatusAndSuspends(t *testing.T) {
+	dir := t.TempDir()
+	old := metadataDir
+	metadataDir = dir
+	t.Cleanup(func() { metadataDir = old })
+
+	req := approvalRequest()
+	const prURL = "https://github.com/o/r/pull/9"
+	rejectApproval(req, prURL)
+
+	raw, err := os.ReadFile(filepath.Join(dir, "status.yaml"))
+	if err != nil {
+		t.Fatalf("status.yaml not written: %v", err)
+	}
+	var s map[string]interface{}
+	if err := yaml.Unmarshal(raw, &s); err != nil {
+		t.Fatalf("status.yaml is not valid YAML: %v", err)
+	}
+	a, ok := s["approval"].(map[interface{}]interface{})
+	if !ok || a["state"] != "Rejected" || a["url"] != prURL {
+		t.Fatalf("status approval = %v", s["approval"])
+	}
+	if msg, _ := s["message"].(string); !strings.Contains(msg, "resubmit") {
+		t.Fatalf("status message = %q", msg)
+	}
+
+	raw, err = os.ReadFile(filepath.Join(dir, "workflow-control.yaml"))
+	if err != nil {
+		t.Fatalf("workflow-control.yaml not written: %v", err)
+	}
+	var wc workflowControl
+	if err := yaml.Unmarshal(raw, &wc); err != nil {
+		t.Fatalf("parse workflow-control: %v", err)
+	}
+	if !wc.Suspend || wc.RetryAfter != "" || wc.Message != rejectedMessage(prURL) {
+		t.Fatalf("workflow-control = %+v", wc)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "status.json")); err == nil {
+		t.Fatal("status.json must no longer be written")
 	}
 }

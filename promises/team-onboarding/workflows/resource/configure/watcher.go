@@ -6,6 +6,7 @@ import (
 	"io/ioutil"
 	"log"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -105,8 +106,10 @@ func runWatcher() {
 		return
 	}
 	if pr.State == "closed" && !pr.Merged {
-		writeStatus(rejectedStatus(req, pr.HTMLURL))
-		log.Fatalf("PR %s was closed without being merged — delete this TeamOnboardingRequest and resubmit to restart the flow", pr.HTMLURL)
+		// Exit 0: a non-zero exit would stop Kratix from applying Rejected.
+		log.Printf("PR %s was closed without being merged — writing Rejected and suspending the workflow", pr.HTMLURL)
+		rejectApproval(req, pr.HTMLURL)
+		return
 	}
 	if pr.Merged {
 		// A merged PR is not itself authority: a subsequent edit, an older PR,
@@ -195,7 +198,7 @@ func writeWorkflowControl(wc workflowControl) {
 	if err != nil {
 		log.Fatalf("marshal workflow-control.yaml: %v", err)
 	}
-	if err := ioutil.WriteFile("/kratix/metadata/workflow-control.yaml", data, 0644); err != nil {
+	if err := ioutil.WriteFile(filepath.Join(metadataDir, "workflow-control.yaml"), data, 0644); err != nil {
 		log.Fatalf("write workflow-control.yaml: %v", err)
 	}
 }

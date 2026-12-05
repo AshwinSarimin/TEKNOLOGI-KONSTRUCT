@@ -2,9 +2,15 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/ioutil"
 	"log"
+	"path/filepath"
 )
+
+// metadataDir is where Kratix reads status.yaml and workflow-control.yaml
+// from. A variable so tests can point it at a temp dir.
+var metadataDir = "/kratix/metadata"
 
 // Approval is the status.approval contract the Headlamp plugin reads. It is
 // the only place the approval state lives; the old top-level prUrl,
@@ -26,7 +32,7 @@ const (
 // Every status write returns the complete map (phase, appName, environment
 // and the whole approval block), so whichever stage wrote last fully
 // describes the approval, whatever way Kratix merges status maps.
-func approvalStatus(req Request, phase string, a Approval) map[string]interface{} {
+func approvalStatus(req Request, phase string, a interface{}) map[string]interface{} {
 	return map[string]interface{}{
 		"phase":       phase,
 		"appName":     req.Spec.AppName,
@@ -38,7 +44,20 @@ func approvalStatus(req Request, phase string, a Approval) map[string]interface{
 // pendingStatus is written by the configure stage. prURL is "" when the team
 // is already onboarded and no PR was opened.
 func pendingStatus(req Request, prURL string) map[string]interface{} {
-	return approvalStatus(req, "waiting-for-pr-merge", Approval{State: approvalPending, URL: prURL})
+	return approvalStatus(req, "waiting-for-pr-merge", unapproved(approvalPending, prURL))
+}
+
+// unapproved builds the approval block for Pending and Rejected. Kratix
+// applies status as a JSON merge patch, so an omitted key keeps its old
+// value: approvedBy and approvedAt are set to null explicitly to remove a
+// stale record from an earlier Approved run.
+func unapproved(state, url string) map[string]interface{} {
+	return map[string]interface{}{
+		"state":      state,
+		"url":        url,
+		"approvedBy": nil,
+		"approvedAt": nil,
+	}
 }
 
 // approvedStatus is written by the watcher once main holds the approved
@@ -56,9 +75,24 @@ func approvedStatus(req Request, approvedBy, approvedAt string) map[string]inter
 }
 
 // rejectedStatus is written by the watcher when the approval PR was closed
-// without merging.
+// without merging. message tells the requester how to recover.
 func rejectedStatus(req Request, prURL string) map[string]interface{} {
-	return approvalStatus(req, "approval-rejected", Approval{State: approvalRejected, URL: prURL})
+	s := approvalStatus(req, "approval-rejected", unapproved(approvalRejected, prURL))
+	s["message"] = rejectedMessage(prURL)
+	return s
+}
+
+func rejectedMessage(prURL string) string {
+	return fmt.Sprintf("The approval PR %s was closed without merging. Delete this TeamOnboardingRequest and resubmit it to restart the flow.", prURL)
+}
+
+// rejectApproval ends the watcher for a PR closed without merging. It must
+// not exit non-zero: Kratix applies status.yaml only after the pipeline
+// containers succeed. Rejected is written, then the workflow is suspended so
+// Kratix stops retrying; the caller returns with exit code 0.
+func rejectApproval(req Request, prURL string) {
+	writeStatus(rejectedStatus(req, prURL))
+	writeWorkflowControl(workflowControl{Suspend: true, Message: rejectedMessage(prURL)})
 }
 
 // watcherApproval sets the approval record on the request decoded from main
@@ -83,9 +117,11 @@ func watcherApproval(approved, live Request, pr *pullRequest) Request {
 	return approved
 }
 
+// writeStatus writes /kratix/metadata/status.yaml, the only status file
+// Kratix reads. The content is JSON, which is valid YAML.
 func writeStatus(s map[string]interface{}) {
 	data, _ := json.MarshalIndent(s, "", "  ")
-	if err := ioutil.WriteFile("/kratix/metadata/status.json", data, 0644); err != nil {
+	if err := ioutil.WriteFile(filepath.Join(metadataDir, "status.yaml"), data, 0644); err != nil {
 		log.Printf("WARNING: write status: %v", err)
 	}
 }

@@ -366,8 +366,8 @@ func writeStatus(req Request, saName, status, errMsg, endpoint string) {
 		s["primaryBlobEndpoint"] = endpoint
 	}
 	data, _ := json.MarshalIndent(s, "", "  ")
-	if err := ioutil.WriteFile("/kratix/metadata/status.json", data, 0644); err != nil {
-		log.Printf("WARNING: failed to write status.json: %v", err)
+	if err := ioutil.WriteFile("/kratix/metadata/status.yaml", data, 0644); err != nil {
+		log.Printf("WARNING: failed to write status.yaml: %v", err)
 	}
 }
 

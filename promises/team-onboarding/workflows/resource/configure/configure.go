@@ -62,7 +62,10 @@ func runConfigure() {
 		log.Fatalf("check existing team file: %v", err)
 	} else if exists && existing == teamYAML {
 		log.Printf("Team file %s already on %s with matching content — skipping PR, team is already onboarded", teamFilePath, baseBranch)
-		writeConfigureStatus(req, "")
+		// Already approved earlier: write Approved, not a Pending with an
+		// empty url. approvedStatus keeps the url from the live object and
+		// omits approvedBy/approvedAt, so the merge keeps the old record.
+		writeStatus(approvedStatus(req, "", ""))
 		writeNotify(req)
 		log.Println("TeamOnboarding configure stage completed — already onboarded, no PR needed")
 		return
