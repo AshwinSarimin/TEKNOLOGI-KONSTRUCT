@@ -1,0 +1,90 @@
+# Business unit commerce gets a namespace only (Architecture.md). Denies, for
+# every requester (Headlamp, kubectl, Backstage, REST API):
+#
+# - a KeyVaultRequest, StorageAccountRequest or StorageAccountTerraformRequest
+#   with the label teknologi.io/business-unit: commerce;
+# - a TeamOnboardingRequest for commerce (the label or spec.businessUnit) with
+#   spec.resources.keyvault or spec.resources.storageAccount set to true.
+#
+# On UPDATE only a change that makes a request violate is denied: a request
+# that already violated stays updatable (Kratix finalizers and labels), so it
+# can still be deleted. Status updates are a subresource and not matched.
+#
+# Tests: tests/policy (Go, envtest).
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: konstruct-commerce-resources
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: kratix-workloads
+    resourceRules:
+    - apiGroups: [marketplace.kratix.io]
+      apiVersions: ["*"]
+      operations: [CREATE, UPDATE]
+      resources: ["*"]
+  variables:
+  - name: kind
+    expression: request.kind.kind
+  - name: blockedKind
+    expression: >-
+      variables.kind in ['KeyVaultRequest', 'StorageAccountRequest', 'StorageAccountTerraformRequest']
+  - name: isOnboarding
+    expression: variables.kind == 'TeamOnboardingRequest'
+  # New object.
+  - name: commerce
+    expression: >-
+      (has(object.metadata.labels) && 'teknologi.io/business-unit' in object.metadata.labels
+        && object.metadata.labels['teknologi.io/business-unit'] == 'commerce')
+      || (variables.isOnboarding && has(object.spec) && has(object.spec.businessUnit)
+        && object.spec.businessUnit == 'commerce')
+  - name: keyvault
+    expression: >-
+      variables.isOnboarding && has(object.spec) && has(object.spec.resources)
+      && has(object.spec.resources.keyvault) && object.spec.resources.keyvault == true
+  - name: storageAccount
+    expression: >-
+      variables.isOnboarding && has(object.spec) && has(object.spec.resources)
+      && has(object.spec.resources.storageAccount) && object.spec.resources.storageAccount == true
+  - name: blocked
+    expression: >-
+      variables.blockedKind ? variables.kind
+      : variables.keyvault ? 'resources.keyvault'
+      : variables.storageAccount ? 'resources.storageAccount' : ''
+  - name: violates
+    expression: variables.commerce && variables.blocked != ''
+  # Old object (UPDATE only).
+  - name: oldCommerce
+    expression: >-
+      oldObject != null && (
+        (has(oldObject.metadata.labels) && 'teknologi.io/business-unit' in oldObject.metadata.labels
+          && oldObject.metadata.labels['teknologi.io/business-unit'] == 'commerce')
+        || (variables.isOnboarding && has(oldObject.spec) && has(oldObject.spec.businessUnit)
+          && oldObject.spec.businessUnit == 'commerce'))
+  - name: oldKeyvault
+    expression: >-
+      oldObject != null && variables.isOnboarding && has(oldObject.spec) && has(oldObject.spec.resources)
+      && has(oldObject.spec.resources.keyvault) && oldObject.spec.resources.keyvault == true
+  - name: oldStorageAccount
+    expression: >-
+      oldObject != null && variables.isOnboarding && has(oldObject.spec) && has(oldObject.spec.resources)
+      && has(oldObject.spec.resources.storageAccount) && oldObject.spec.resources.storageAccount == true
+  - name: oldViolates
+    expression: >-
+      variables.oldCommerce && (variables.blockedKind || variables.oldKeyvault || variables.oldStorageAccount)
+  validations:
+  - expression: >-
+      !variables.violates || (request.operation == 'UPDATE' && variables.oldViolates)
+    messageExpression: >-
+      'business unit commerce gets a namespace only: ' + variables.blocked + ' is not allowed'
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: konstruct-commerce-resources
+spec:
+  policyName: konstruct-commerce-resources
+  validationActions: [Deny]
