@@ -15,3 +15,14 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   package: xpkg.upbound.io/upbound/provider-azure-storage:v1.3.0
+---
+# Crossplane's own 'default' runtime config, reset to its original empty spec.
+# It was tuned in #82 with Prune=false, so removing it from Git would leave the
+# tuned version live. Crossplane owns it: Argo CD must never prune or delete it.
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: default
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec: {}
