@@ -31,6 +31,7 @@ spec:
       required:
         - appName
         - environment
+        - businessUnit
       properties:
         appName:
           title: Application Name
@@ -43,6 +44,11 @@ spec:
           type: string
           default: dev
           enum: [dev, tst, acc, prd]
+        businessUnit:
+          title: Business unit
+          type: string
+          description: Business unit that owns this request. Shown in the Headlamp business-unit view.
+          enum: [platform-core, product, research, commerce]
         location:
           title: Azure Region
           type: string
@@ -64,6 +70,7 @@ spec:
             namespace: kratix-workloads
             labels:
               backstage.io/kubernetes-id: ${{ parameters.appName }}
+              teknologi.io/business-unit: ${{ parameters.businessUnit }}
           spec:
             appName: ${{ parameters.appName }}
             environment: ${{ parameters.environment }}
