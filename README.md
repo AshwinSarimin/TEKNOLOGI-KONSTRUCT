@@ -25,14 +25,6 @@ Give the Colima VM at least 6 CPUs and 8 GiB of memory (Konstruct uses about
 6 GiB; more if other clusters share the VM). Check the usage with
 `scripts/status.sh` once everything is running.
 
-The Go controllers run with `GOGC=50` and a soft `GOMEMLIMIT` to keep memory
-down. The values live in `tenants/platform/<component>/base/helm-values.yaml`
-(Argo CD application-controller and repo-server: the per-cluster overlay) and,
-for Crossplane providers and functions, in the `DeploymentRuntimeConfig`s under
-`tenants/platform/crossplane/base/configs/`. Raise a `GOMEMLIMIT` when a
-controller's usage grows past it. Argo CD's own values are applied by
-`scripts/bootstrap.sh`, not by Argo CD: re-run it after changing them.
-
 ```bash
 brew install colima docker k3d kubectl helm argocd gh azure-cli jq python3
 ```
@@ -724,12 +716,6 @@ Run it again after changing the Argo CD Helm values: `argocd-configs` only
 reconciles the Kustomize resources, not Helm. The hub server cannot patch or
 delete workload objects through the UI; sync and prune run through the
 application-controller.
-
-Argo CD does not watch the kinds under `configs.cm.resourceExclusionsAdditional`
-in `tenants/platform/argocd/base/helm-values.yaml` (Crossplane revisions and
-managed resources, Kratix Works, k3s and Traefik Hub kinds, among others).
-Before you manage one of those kinds from Git, remove it from that list and run
-`scripts/bootstrap.sh` again.
 
 On a fresh workload cluster, Argo CD applies everything already in
 `TEKNOLOGI-KONSTRUCT-STATE` under `k3d-teknologi-workload-cluster/`, including
