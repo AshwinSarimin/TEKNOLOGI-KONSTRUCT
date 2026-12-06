@@ -5,13 +5,13 @@ on:
     branches:
       - main
     paths:
-      - 'headlamp/plugins/konstruct/**'
+      - 'headlamp/plugins/kratix-console/**'
       - '.github/workflows/build-headlamp-plugin.yaml'
   workflow_dispatch: {}
 
 env:
   REGISTRY: teknologieur1acr.azurecr.io
-  IMAGE: headlamp-plugin-konstruct
+  IMAGE: headlamp-plugin-kratix-console
   # amd64 for AKS, arm64 for k3d on Apple Silicon (Colima runs arm64 natively)
   PLATFORMS: linux/amd64,linux/arm64
 
@@ -31,14 +31,14 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: headlamp/plugins/konstruct/package-lock.json
+          cache-dependency-path: headlamp/plugins/kratix-console/package-lock.json
 
       - name: Install
-        working-directory: headlamp/plugins/konstruct
+        working-directory: headlamp/plugins/kratix-console
         run: npm ci --ignore-scripts
 
       - name: Test
-        working-directory: headlamp/plugins/konstruct
+        working-directory: headlamp/plugins/kratix-console
         run: npm test
 
       - name: Azure Login
@@ -60,7 +60,7 @@ jobs:
 
       # Tagged with the commit SHA only, never :latest.
       - name: Build and Push Docker Image
-        working-directory: headlamp/plugins/konstruct
+        working-directory: headlamp/plugins/kratix-console
         run: |
           docker buildx build --platform ${{ env.PLATFORMS }} --push \
             -t ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ github.sha }} \
@@ -110,4 +110,4 @@ jobs:
         run: |
           BOT_ID="$(gh api "/users/${BOT_NAME}" --jq .id)"
           export BOT_EMAIL="${BOT_ID}+${BOT_NAME}@users.noreply.github.com"
-          .github/scripts/commit-image-tag.sh "$COMMIT_SHA" headlamp-plugin-konstruct
+          .github/scripts/commit-image-tag.sh "$COMMIT_SHA" headlamp-plugin-kratix-console

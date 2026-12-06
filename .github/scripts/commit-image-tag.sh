@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: commit-image-tag.sh <tag> [image]
 # Without image: sets the tag of every Promise image (promises/*/promise.yaml
-# and the notify-watcher Deployment). With image headlamp-plugin-konstruct:
+# and the notify-watcher Deployment). With image headlamp-plugin-kratix-console:
 # sets only that image, in Headlamp's helm-values.yaml.
 # Then commits the change to main, the same way TEKNOLOGI-BOOKTRADER commits
 # its image tags. Argo CD rolls it out.
@@ -17,7 +17,7 @@ case "$image" in
     set_args=("$tag")
     what="Promise image"
     ;;
-  headlamp-plugin-konstruct)
+  headlamp-plugin-kratix-console)
     files=(tenants/platform/headlamp/base/helm-values.yaml)
     set_args=(--image "$image" "$tag")
     what="Headlamp plugin image"
