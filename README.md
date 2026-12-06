@@ -465,22 +465,22 @@ One-time setup:
 
 ### Releasing the Headlamp plugin
 
-The Konstruct Headlamp plugin (`headlamp/plugins/konstruct`, image
-`teknologieur1acr.azurecr.io/headlamp-plugin-konstruct`) is released the same
+The Kratix console Headlamp plugin (`headlamp/plugins/kratix-console`, image
+`teknologieur1acr.azurecr.io/headlamp-plugin-kratix-console`) is released the same
 way. **Build and push the Headlamp plugin to ACR** runs on each push to `main`
-that changes `headlamp/plugins/konstruct/**` (or from the Actions tab): it runs
+that changes `headlamp/plugins/kratix-console/**` (or from the Actions tab): it runs
 `npm test`, builds the image for `linux/amd64` and `linux/arm64` with the
 commit SHA as tag, and commits that tag into
 `tenants/platform/headlamp/base/helm-values.yaml` on `main` (`[skip ci]`). It
 uses the same `prd` environment values and GitHub App as the Promise images.
 
-Headlamp loads the plugin at start: an initContainer copies `/plugins/konstruct`
+Headlamp loads the plugin at start: an initContainer copies `/plugins/kratix-console`
 from the image into an `emptyDir` at `/headlamp/plugins`. The image is pulled
 with the `acr-credentials` Secret in the `headlamp` namespace (ESO, the same
 Key Vault secrets as the other ACR pull secrets). After a tag commit, Argo CD
 restarts Headlamp with the new plugin; roll back by reverting the tag commit.
 
-Develop, test and build the plugin locally: `headlamp/plugins/konstruct/README.md`.
+Develop, test and build the plugin locally: `headlamp/plugins/kratix-console/README.md`.
 
 ### REST API caller credentials and request ownership
 
