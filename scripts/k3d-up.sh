@@ -30,7 +30,12 @@ for tool in colima docker k3d kubectl; do
 done
 
 docker info >/dev/null 2>&1 || { echo "Docker is not reachable. Start Colima first (README: Colima)."; exit 1; }
-echo "Docker context: $(docker context show)"
+# The clusters must land in Colima, also on a Mac that has another Docker engine.
+CONTEXT="$(docker context show)"
+case "$CONTEXT" in
+  colima*) echo "Docker context: $CONTEXT" ;;
+  *) echo "Docker context is '$CONTEXT', not Colima. Run: docker context use colima"; exit 1 ;;
+esac
 
 # Same helper as scripts/bootstrap.sh: the value of "key: value" in a file.
 value() { awk -v k="$1:" '$1 == k { gsub(/"/, "", $2); print $2; exit }' "$2"; }
