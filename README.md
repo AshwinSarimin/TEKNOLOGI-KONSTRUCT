@@ -29,6 +29,18 @@ Give the Colima VM at least 6 CPUs and 8 GiB of memory (Konstruct uses about
 brew install colima docker k3d kubectl helm argocd gh azure-cli jq python3
 ```
 
+## Another Mac
+
+The GitHub, Azure, Entra, Slack and Key Vault setup under
+[One-time Setup](#one-time-setup) is done once for the platform, not per Mac:
+every Mac uses the same hostnames, redirect URIs and secrets. On another Mac,
+do only [Prerequisites](#prerequisites), [Resolve locally](#resolve-locally) and
+[Clusters Bootstrap](#clusters-bootstrap), after `az login` and a clone of this
+repository.
+
+All Macs write to the same `TEKNOLOGI-KONSTRUCT-STATE` repository and Azure
+subscription. Submit requests from one Mac at a time.
+
 ## One-time Setup
 
 ### Resolve locally
@@ -47,8 +59,9 @@ The certificates come from Let's Encrypt staging, so browsers warn once and
 
 ### Open the apps from another device on the same network
 
-All apps are reachable from other devices on the same network (wifi), through
-the Mac that runs the clusters.
+Optional. Skip this to keep the apps on the Mac that runs the clusters only
+(see [Colima](#colima)). With these steps, other devices on the same network
+(wifi) reach all apps through that Mac.
 
 1. On the cluster Mac, Lima (inside Colima) forwards the four app ports to
    every address of the Mac. Put these rules in
@@ -636,8 +649,19 @@ Run the steps from the repository root.
 ### Colima
 
 Colima forwards every port the VM listens on to all of the Mac's network
-interfaces. Keep them on `127.0.0.1` with a Lima override, once per Mac,
-before the first `colima start` (skip if the file already exists):
+interfaces. A Lima override in `~/.colima/_lima/_config/override.yaml` sets
+which ports are reachable from where. Choose one per Mac:
+
+| Choice | App ports 443, 8080, 9443, 9080 | All other ports, including the Kubernetes APIs |
+|---|---|---|
+| This Mac only (default) | `127.0.0.1` | `127.0.0.1` |
+| Apps on the network | every address of the Mac | `127.0.0.1` |
+
+Create the "this Mac only" override before the first `colima start` (skip if
+the file already exists, for example because another project in the same VM
+made it). For "apps on the network", add the four rules from
+[Open the apps from another device](#open-the-apps-from-another-device-on-the-same-network)
+above it.
 
 ```bash
 mkdir -p ~/.colima/_lima/_config
@@ -656,8 +680,14 @@ sure it has the CPUs and memory from [Prerequisites](#prerequisites).
 
 ```bash
 colima start --cpu 6 --memory 8 --disk 60 --kubernetes=false
-docker context show   # colima
+docker context use colima
 ```
+
+`scripts/k3d-up.sh` stops if the Docker context is not Colima.
+
+With "this Mac only", `lsof` can still show `*:443`: macOS lets Lima open a
+port below 1024 only on all addresses, and Lima then refuses connections from
+other machines. Check from another device that the apps do not answer.
 
 ### k3d clusters
 
