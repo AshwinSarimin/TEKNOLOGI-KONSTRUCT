@@ -1,6 +1,6 @@
 import { registerRoute, registerSidebarEntry } from '@kinvolk/headlamp-plugin/lib';
 import { SectionBox } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
-import { konstruktConfig } from './konstrukt.config';
+import { platformConfig } from './platform.config';
 import RequestList from './kratix/RequestList';
 import RequestPage from './kratix/RequestPage';
 import { formModules } from './promises/registry';
@@ -34,7 +34,7 @@ registerRoute({
   exact: true,
   component: () => (
     <SectionBox title="Request">
-      <RequestPage config={konstruktConfig} formModules={formModules} />
+      <RequestPage config={platformConfig} formModules={formModules} />
     </SectionBox>
   ),
 });
@@ -44,5 +44,5 @@ registerRoute({
   sidebar: 'platform-requests',
   name: 'platform-requests',
   exact: true,
-  component: () => <RequestList config={konstruktConfig} />,
+  component: () => <RequestList config={platformConfig} />,
 });

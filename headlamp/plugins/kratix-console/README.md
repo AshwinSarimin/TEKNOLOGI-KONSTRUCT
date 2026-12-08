@@ -34,7 +34,7 @@ see and create.
 The generic code in `src/kratix/` contains no platform-specific names. The label,
 annotation, namespace, ConfigMap name and admin business unit come from a
 `KratixPluginConfig` (`src/kratix/config.ts`). This repository's values are in
-`src/konstrukt.config.ts`; change them there to fit another platform.
+`src/platform.config.ts`; change them there to fit another platform.
 
 ## Adding a form for a Promise
 

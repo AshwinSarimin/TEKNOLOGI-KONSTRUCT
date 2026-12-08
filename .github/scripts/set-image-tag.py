@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Set the tag of Konstruct images in the GitOps files.
 
-Usage: set-image-tag.py [--image headlamp-plugin-konstruct] <tag> [file ...]
+Usage: set-image-tag.py [--image headlamp-plugin-kratix-console] <tag> [file ...]
 Without --image it sets the Promise images: every
 teknologieur1acr.azurecr.io/kratix-<name> reference, and without files it
 updates every promises/*/promise.yaml and the notify-watcher Deployment.
-With --image headlamp-plugin-konstruct it sets only that image, and without
+With --image headlamp-plugin-kratix-console it sets only that image, and without
 files it updates Headlamp's helm-values.yaml.
 A reference with a tag or a digest gets :<tag>. Prints the files it changed.
 """
@@ -23,7 +23,7 @@ PROMISES = re.compile(rf"(?P<image>{REGISTRY}kratix-[a-z0-9-]+){SUFFIX}")
 
 # Images outside the Promise set: name -> files it is set in.
 IMAGES = {
-    "headlamp-plugin-konstruct": ["tenants/platform/headlamp/base/helm-values.yaml"],
+    "headlamp-plugin-kratix-console": ["tenants/platform/headlamp/base/helm-values.yaml"],
 }
 
 
@@ -37,7 +37,7 @@ def default_files(image=None):
 
 def reference(image=None):
     if image:
-        # A name followed by ":" or "@", so headlamp-plugin-konstruct-x does not match.
+        # A name followed by ":" or "@", so headlamp-plugin-kratix-console-x does not match.
         return re.compile(rf"(?P<image>{REGISTRY}{re.escape(image)}){SUFFIX}")
     return PROMISES
 

@@ -34,7 +34,7 @@ class SetImageTagTest(unittest.TestCase):
             )
 
     def test_promise_default_leaves_the_headlamp_plugin_alone(self):
-        text = "image: teknologieur1acr.azurecr.io/headlamp-plugin-konstruct:" + "1" * 40 + "\n"
+        text = "image: teknologieur1acr.azurecr.io/headlamp-plugin-kratix-console:" + "1" * 40 + "\n"
         with tempfile.TemporaryDirectory() as tmp:
             path = pathlib.Path(tmp) / "helm-values.yaml"
             path.write_text(text)
@@ -46,19 +46,19 @@ class SetImageTagTest(unittest.TestCase):
         values = (ROOT / "tenants/platform/headlamp/base/helm-values.yaml").read_text()
         text = values + (
             "other: teknologieur1acr.azurecr.io/kratix-notify:" + "a" * 40 + "\n"
-            "other: teknologieur1acr.azurecr.io/headlamp-plugin-konstruct-x:1.0\n"
+            "other: teknologieur1acr.azurecr.io/headlamp-plugin-kratix-console-x:1.0\n"
         )
         with tempfile.TemporaryDirectory() as tmp:
             path = pathlib.Path(tmp) / "helm-values.yaml"
             path.write_text(text)
-            result = self.run_script("--image", "headlamp-plugin-konstruct", "abc123", str(path))
+            result = self.run_script("--image", "headlamp-plugin-kratix-console", "abc123", str(path))
             self.assertEqual(result.returncode, 0, result.stderr)
             new = path.read_text()
         old_lines, new_lines = text.splitlines(), new.splitlines()
         changed = [(o, n) for o, n in zip(old_lines, new_lines) if o != n]
         self.assertEqual(len(old_lines), len(new_lines))
         self.assertEqual(len(changed), 1, changed)
-        self.assertRegex(changed[0][1], r"image: teknologieur1acr\.azurecr\.io/headlamp-plugin-konstruct:abc123\Z")
+        self.assertRegex(changed[0][1], r"image: teknologieur1acr\.azurecr\.io/headlamp-plugin-kratix-console:abc123\Z")
 
     def test_rejects_an_unknown_image(self):
         self.assertEqual(self.run_script("--image", "rest-api", SHA).returncode, 2)
@@ -66,7 +66,7 @@ class SetImageTagTest(unittest.TestCase):
     def test_headlamp_plugin_uses_a_commit_sha(self):
         values = (ROOT / "tenants/platform/headlamp/base/helm-values.yaml").read_text()
         import re
-        tags = re.findall(r"teknologieur1acr\.azurecr\.io/headlamp-plugin-konstruct([:@][^\s\"]+)", values)
+        tags = re.findall(r"teknologieur1acr\.azurecr\.io/headlamp-plugin-kratix-console([:@][^\s\"]+)", values)
         self.assertEqual(len(tags), 1, tags)
         self.assertRegex(tags[0], r"\A:[0-9a-f]{40}\Z")
 

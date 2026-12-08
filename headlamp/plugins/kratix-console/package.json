@@ -1,5 +1,5 @@
 {
-  "name": "konstruct",
+  "name": "kratix-console",
   "version": "0.1.0",
   "description": "Request Kratix Promises and follow your requests in Headlamp",
   "scripts": {
