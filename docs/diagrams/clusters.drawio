@@ -1,0 +1,137 @@
+<mxGraphModel adaptiveColors="auto" dx="1320" dy="760" grid="1" gridSize="10" page="1" pageWidth="1320" pageHeight="760">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="title" value="TEKNOLOGI-KONSTRUCT: hub and workload cluster (k3d, same shape on AKS)" style="text;html=1;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="40" y="10" width="700" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="src" value="GitHub repo&#xa;TEKNOLOGI-KONSTRUCT&#xa;(appsets, bootstrap, tenants, promises)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+      <mxGeometry x="560" y="185" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="state" value="GitHub repo&#xa;TEKNOLOGI-KONSTRUCT-STATE&#xa;(written by Kratix, read by workload ArgoCD)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+      <mxGeometry x="560" y="280" width="200" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="hub" value="Hub cluster: k3d-teknologi-hub-cluster" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="40" y="140" width="460" height="330" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-backstage" value="Backstage&#xa;(templates)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="hub">
+      <mxGeometry x="20" y="45" width="170" height="45" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-headlamp" value="Headlamp&#xa;(kratix-console plugin)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="hub">
+      <mxGeometry x="20" y="105" width="170" height="45" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-rest" value="REST API" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="hub">
+      <mxGeometry x="20" y="165" width="170" height="45" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-argocd" value="ArgoCD&#xa;(platform components)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="hub">
+      <mxGeometry x="250" y="45" width="190" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-kratix" value="&lt;b&gt;Kratix + Promises&lt;/b&gt;&lt;br&gt;namespace, keyvault,&lt;br&gt;storage-account (+ terraform),&lt;br&gt;team-onboarding" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="hub">
+      <mxGeometry x="250" y="125" width="190" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-cert" value="cert-manager" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="hub">
+      <mxGeometry x="250" y="255" width="92" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-eso" value="External Secrets" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="hub">
+      <mxGeometry x="350" y="255" width="92" height="50" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="wl" value="Workload cluster: k3d-teknologi-workload-cluster" style="swimlane;whiteSpace=wrap;html=1;rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="820" y="140" width="460" height="330" as="geometry"/>
+    </mxCell>
+    <mxCell id="w-argocd" value="ArgoCD&#xa;(syncs the STATE repo)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="wl">
+      <mxGeometry x="20" y="45" width="190" height="155" as="geometry"/>
+    </mxCell>
+    <mxCell id="w-res" value="&lt;b&gt;Promise output&lt;/b&gt;&lt;br&gt;XRDs, Compositions,&lt;br&gt;XRs (XKeyVault, XNamespace,&lt;br&gt;XStorageAccount) and&lt;br&gt;team namespaces" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="wl">
+      <mxGeometry x="260" y="45" width="180" height="155" as="geometry"/>
+    </mxCell>
+    <mxCell id="w-eso" value="External Secrets" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="wl">
+      <mxGeometry x="20" y="255" width="92" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="w-cert" value="cert-manager" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="wl">
+      <mxGeometry x="130" y="255" width="92" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="w-cp" value="Crossplane" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="wl">
+      <mxGeometry x="240" y="255" width="92" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="w-notify" value="notify-watcher" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="wl">
+      <mxGeometry x="350" y="255" width="92" height="50" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="azure" value="Azure and external services" style="swimlane;whiteSpace=wrap;html=1;rounded=1;align=left;spacingLeft=10;fillColor=#fff2cc;strokeColor=#d6b656;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="40" y="510" width="1240" height="170" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-acr" value="ACR&#xa;(pipeline images)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="azure">
+      <mxGeometry x="20" y="45" width="100" height="45" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-entra" value="Entra ID&#xa;(sign-in)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="azure">
+      <mxGeometry x="130" y="45" width="100" height="45" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-kv" value="Key Vault&#xa;(teknologi-eur1-kv)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="azure">
+      <mxGeometry x="540" y="45" width="160" height="45" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-dns" value="Azure DNS&#xa;(teknologik8s.nl)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="azure">
+      <mxGeometry x="540" y="105" width="160" height="45" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-res" value="Azure resources&#xa;(Key Vaults, storage)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="azure">
+      <mxGeometry x="996" y="45" width="140" height="45" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-slack" value="Slack&#xa;(notifications)" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="azure">
+      <mxGeometry x="1150" y="45" width="80" height="45" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="legend" value="Solid: GitOps, requests and provisioning. Dashed: secrets (External Secrets) and DNS-01 certificates (cert-manager)." style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="40" y="695" width="800" height="24" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="src" target="h-argocd">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.194;entryDx=0;entryDy=0;" edge="1" parent="1" source="src" target="w-argocd">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="h-kratix" target="state">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.806;entryDx=0;entryDy=0;" edge="1" parent="1" source="state" target="w-argocd">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="wl" source="w-argocd" target="w-res">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="hub" source="h-backstage" target="h-kratix">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="hub" source="h-headlamp" target="h-kratix">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="hub" source="h-rest" target="h-kratix">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0.222;exitY=1;exitDx=0;exitDy=0;entryX=0.652;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="wl" source="w-res" target="w-cp">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0.778;exitY=1;exitDx=0;exitDy=0;entryX=0.543;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="wl" source="w-res" target="w-notify">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="w-cp" target="a-res">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.325;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="w-notify" target="a-slack">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=classic;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="h-eso" target="a-kv">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=classic;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="h-cert" target="a-dns">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=classic;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="w-eso" target="a-kv">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=classic;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="w-cert" target="a-dns">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>
