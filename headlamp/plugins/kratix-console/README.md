@@ -50,7 +50,11 @@ Forms are written in code, one module per Promise, in `src/promises/<promise>/`:
 3. Test `validate`, `requestName` and `toSpec` next to the module.
 
 The Namespace (`src/promises/namespace/`) and TeamOnboarding
-(`src/promises/team-onboarding/`) forms are examples.
+(`src/promises/team-onboarding/`) forms are examples. The Key Vault, Storage
+Account and Storage Account (Terraform) forms take the same spec, so they share
+one builder (`src/promises/azureResourceForm.tsx`, used in `azureForms.ts`).
+A user can only submit a form their group may create (see the Team Model table
+in the main README); the API refuses the rest.
 
 ## Build and test
 
