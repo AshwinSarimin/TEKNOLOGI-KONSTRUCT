@@ -25,7 +25,7 @@
 
 ## Review Focus
 
-1. **Pipeline service-account names.** Kratix derives them (`<promise>-resource-configure-<container>`). A wrong name in a RoleBinding means the pipeline gets `Forbidden` at runtime, which no offline test sees. Task 5 and Task 7 each add a test that reads the name from the Promise file; check the live name with the command in the PR body.
+1. **Pipeline service-account names.** Kratix derives them (`<promise>-resource-configure-<container>`). A wrong name in a RoleBinding means the pipeline gets `Forbidden` at runtime, which no offline test sees. Task 5, Task 6 and Task 8 each add a test that reads the name from the Promise file; check the live name with the command in the PR body.
 2. **Existing onboarded teams.** The composer would replace their old XR outputs. The hub has none today; Task 8 makes the pipeline refuse instead of destroying.
 3. **`createResourceGroup` parsing.** The resource group name must match the request's environment, or the request fails with a clear message. Task 6 tests the mismatch.
 4. **The Backstage access labels change** from three ad-hoc values to one per Promise (Task 3). A template without the label becomes open to everyone; the model test fails on that.
@@ -44,7 +44,7 @@ Merge #96 first. PRs 2 to 6 are stacked on it, in order.
 ### Task 1: The model file and the generator
 
 **Files:**
-- Create: `platform-model/model.yaml`, `scripts/render-model.rb`, `platform-model/README.md` (how to add a business unit or change a right; five lines).
+- Create: `platform-model/model.yaml` (business units, promises with `resource`, `requesters` and an optional `pipelineCreates` list of request kinds the Promise's pipeline may create), `scripts/render-model.rb`, `platform-model/README.md` (how to add a business unit or change a right; five lines).
 - Modify (regenerated, content must not change in meaning): `promises/{namespace,keyvault,storage-account,storage-account-terraform,team-onboarding}/rbac.yaml`, `tenants/platform/kratix/base/configs/workload/business-unit-groups.yaml`, `tenants/platform/headlamp/base/configs/rbac.yaml`.
 - Create: `backstage/app/packages/backend/src/accessLevels.generated.ts`.
 - Test: `tests/platform_model_test.rb`.
@@ -53,7 +53,7 @@ Merge #96 first. PRs 2 to 6 are stacked on it, in order.
 - [ ] **Step 2:** Write the model with today's data (the table in the spec) and the generator. Render, and diff the rendered files against `main`: the subjects per Promise must be identical to #96.
 - [ ] **Step 3:** Run the Ruby tests and the policy tests (`tests/policy` reads the rendered files).
 
-Done when: `ruby scripts/render-model.rb --check` exits 0, `for f in tests/*.rb; do ruby $f; done` shows 0 failures, and `git diff origin/<PR 1 branch> --stat -- promises tenants` shows only header-comment and ordering changes.
+Done when: `ruby scripts/render-model.rb --check` exits 0, `for f in tests/*.rb; do ruby $f; done` shows 0 failures, and `git diff origin/feat/rights-matrix --stat -- promises tenants` shows only header-comment and ordering changes.
 If not done: if the rendered subjects differ from #96, fix the generator, not the files. Stop and ask if a right in #96 turns out to be wrong.
 
 ### Task 2: Consistency tests for the files that are not generated
@@ -78,6 +78,9 @@ If not done: if a template has a step that cannot be tagged, stop and ask; do no
 ### Task 4: CI drift check
 
 **Files:** Create `.github/workflows/test-platform-model.yaml` (runs on changes to `platform-model/`, `scripts/render-model.rb`, `promises/*/rbac.yaml`, the rendered files and `tests/*.rb`: `ruby scripts/render-model.rb --check` and the Ruby tests). Modify the README (how to change rights: edit the model, run the generator).
+
+- [ ] **Step 1:** Write the workflow (triggers on the paths above; steps: checkout, `ruby scripts/render-model.rb --check`, the Ruby tests).
+- [ ] **Step 2:** Document in the README how to change rights: edit the model, run `ruby scripts/render-model.rb`, commit the result.
 
 Done when: `ruby -ryaml -e 'YAML.load_file(".github/workflows/test-platform-model.yaml")'` exits 0 and the workflow runs the two commands (read the file).
 If not done: if the Ruby on `ubuntu-latest` differs from 2.6, pin the stdlib calls the generator uses; do not add a gem.
@@ -106,7 +109,7 @@ If not done: if the ownership gate cannot take a custom target, copy the claim c
 
 ### Task 6: `createResourceGroup`
 
-**Files:** Modify `promises/{keyvault,storage-account}/promise.yaml` (the new optional field), `promises/{keyvault,storage-account}/workflows/resource/configure/pipeline.go` and a new `resourcegroup.go` per module (parse, validate, create the child), their tests; create `promises/{keyvault,storage-account}/` Role and RoleBinding for the pipeline service account in `rbac.yaml` (these two files are rendered by PR 2: the model gets a `pipelineCreates` list per Promise and the generator renders the Role).
+**Files:** Modify `promises/{keyvault,storage-account}/promise.yaml` (the new optional field), `promises/{keyvault,storage-account}/workflows/resource/configure/pipeline.go` and a new `resourcegroup.go` per module (parse, validate, create the child), their tests; modify `promises/{keyvault,storage-account}/rbac.yaml` to add a Role and RoleBinding for the pipeline service account (these files are rendered by PR 2: the model's `pipelineCreates` list per Promise, defined in Task 1, makes the generator render the Role).
 
 - [ ] **Step 1:** Tests first: parse `teknologi-eur1-dev-platform-rg` to `platform`; reject a name that does not match the pattern; reject an environment mismatch; the child manifest has the parent's owner annotation and business-unit label and no `ownerReference`; an `AlreadyExists` answer is not an error.
 - [ ] **Step 2:** Implement with the in-cluster API (as `inClusterClaimGet` does today); the child create happens before the XR is written.
@@ -122,6 +125,9 @@ If not done: if the Role's service account name differs from what Kratix creates
 ### Task 7: New `resources` shape and CRD validation
 
 **Files:** Modify `promises/team-onboarding/promise.yaml` (the `resources` fields and `x-kubernetes-validations`), `promises/team-onboarding/example-request.yaml`, `tests/policy/` (a CRD validation test with the real CRD schema through envtest: `namespace: false` rejected; both group fields rejected; Key Vault without a group rejected; valid cases accepted).
+
+- [ ] **Step 1:** Write the CRD validation tests first (they fail on the old schema).
+- [ ] **Step 2:** Change the `resources` schema and add the validations; update the example request.
 
 Done when: `go test ./...` in `tests/policy` passes with the new validation cases.
 If not done: if CEL on the CRD is not available in the envtest version (1.33 supports it), fall back to the pipeline check in Task 8 and say so in the PR.
@@ -154,6 +160,9 @@ If not done: if the review call needs RBAC beyond the default, stop and ask (it 
 ### Task 10: Backstage templates
 
 **Files:** Modify `backstage/templates/{keyvault-request,storage-account-request,onboarding-wizard}.yaml`; create `backstage/templates/resource-group-request.yaml` (label `resource-group`); modify the catalog registration if templates are listed (check `app-config`), `tests/backstage_permissions_test.rb`.
+
+- [ ] **Step 1:** Add the resource-group fields to the Key Vault, Storage Account and onboarding templates, and create the ResourceGroup template with the `resource-group` access label and tags on every parameter and step.
+- [ ] **Step 2:** Extend the Ruby tests to the new template.
 
 Done when: every template parses (`ruby -ryaml`), `ruby tests/platform_model_test.rb` and `tests/backstage_permissions_test.rb` show 0 failures.
 If not done: if a template needs a field type Backstage cannot render, use a text field and say so.

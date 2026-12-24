@@ -63,7 +63,7 @@ spec:
 
 - The pipeline computes the Azure name `teknologi-eur1-{environment}-{name}-rg` (the pattern Team onboarding uses today), writes the manifest `XResourceGroup`, and writes `status.resourceGroupName`.
 - The ownership gate reserves `azure-resourcegroup/<azure name>`, so two different requests cannot claim the same group.
-- The XRD `xresourcegroups.platform.teknologi.io` and its Composition move from the Team onboarding Promise to this one (they are `dependencies:`). Team onboarding keeps writing `XResourceGroup` manifests until PR 5, and the XRD stays installed for it.
+- The XRD `xresourcegroups.platform.teknologi.io` and its Composition move from the Team onboarding Promise to this one (they are `dependencies:`). The new Promise installs the XRD, so it stays available: Team onboarding keeps writing `XResourceGroup` manifests until PR 5 (the composer), and those need the `resource-group` Promise to be installed.
 - The list of existing resource groups is the list of `ResourceGroupRequest`s in `kratix-workloads` (decision 2026-12-24), filtered to the user's business unit by the existing `teknologi.io/business-unit` label. No new registry.
 
 ### 3. Key Vault and Storage Account: new or existing resource group
