@@ -61,7 +61,7 @@ func validateResources(req Request) error {
 	}
 	if rg := resourceGroupFor(req); rg != "" {
 		m := resourceGroupPattern.FindStringSubmatch(rg)
-		if m == nil || len(m[2]) > 40 {
+		if m == nil || (r.ResourceGroup && len(m[2]) > 40) { // the length limit is for a name we derive; an existing group is as it is
 			return fmt.Errorf("resource group %q must look like teknologi-eur1-{environment}-{name}-rg", rg)
 		}
 		if r.ResourceGroup && m[1] != req.Spec.Environment {
