@@ -810,6 +810,12 @@ resource group `teknologi-eur1-{environment}-{name}-rg` through Crossplane. Only
 business unit can request it directly. The Promise also installs the `XResourceGroup`
 definition, so it must be installed before Team onboarding provisions anything.
 
+Key Vault and Storage Account requests take `resourceGroupName` (the full Azure name) and an
+optional `createResourceGroup: true`. With it, the pipeline also creates the `ResourceGroupRequest`
+for that group (with the owner and business unit of the request), so Product and Research get a
+new group without being allowed to request one. Without it, the group must exist. The group is
+shared and is not deleted with the Key Vault or Storage Account.
+
 A request created or changed with an Entra identity (Headlamp, kubectl) must
 carry, checked by the ValidatingAdmissionPolicy `konstruct-request-admission`:
 

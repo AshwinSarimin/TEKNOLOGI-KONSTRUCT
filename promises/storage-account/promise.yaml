@@ -46,6 +46,10 @@ spec:
                   resourceGroupName:
                     type: string
                     description: "Azure resource group to provision the storage account into"
+                  createResourceGroup:
+                    type: boolean
+                    default: false
+                    description: "true: also create the resource group (a ResourceGroupRequest), named teknologi-eur1-{environment}-{name}-rg in resourceGroupName. false: it must exist already."
 
   # Destination label matches the Kratix Destination object
   destinationSelectors:

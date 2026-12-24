@@ -17,15 +17,18 @@ type Request struct {
 	APIVersion string `yaml:"apiVersion"`
 	Kind       string `yaml:"kind"`
 	Metadata   struct {
-		Name      string `yaml:"name"`
-		Namespace string `yaml:"namespace"`
-		UID       string `yaml:"uid"`
+		Name        string            `yaml:"name"`
+		Namespace   string            `yaml:"namespace"`
+		UID         string            `yaml:"uid"`
+		Labels      map[string]string `yaml:"labels"`
+		Annotations map[string]string `yaml:"annotations"`
 	} `yaml:"metadata"`
 	Spec struct {
-		AppName           string `yaml:"appName"`
-		Environment       string `yaml:"environment"`
-		Location          string `yaml:"location"`
-		ResourceGroupName string `yaml:"resourceGroupName"`
+		AppName             string `yaml:"appName"`
+		Environment         string `yaml:"environment"`
+		Location            string `yaml:"location"`
+		ResourceGroupName   string `yaml:"resourceGroupName"`
+		CreateResourceGroup bool   `yaml:"createResourceGroup"`
 	} `yaml:"spec"`
 }
 
@@ -57,6 +60,10 @@ func main() {
 	var req Request
 	if err := yaml.Unmarshal(data, &req); err != nil {
 		log.Fatalf("Failed to parse request: %v", err)
+	}
+
+	if err := ensureResourceGroup(context.Background(), req, inClusterCreate); err != nil {
+		log.Fatalf("Failed to create the resource group: %v", err)
 	}
 
 	saName, err := resolveStorageName(context.Background(), req.Spec.AppName, req.Spec.Environment, req.Metadata.UID, inClusterClaimGet)

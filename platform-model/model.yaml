@@ -39,9 +39,16 @@ promises:
   keyvault:
     resource: keyvaultrequests
     requesters: [platform, product, research]
+    # createResourceGroup: true makes the pipeline create the ResourceGroupRequest.
+    pipeline:
+      serviceAccount: keyvault-resource-configure-configure-keyvault
+      creates: [resourcegrouprequests]
   storage-account:
     resource: storageaccountrequests
     requesters: [platform, product]
+    pipeline:
+      serviceAccount: storage-account-resource-configure-configure-storage-account
+      creates: [resourcegrouprequests]
   storage-account-terraform:
     resource: storageaccountterraformrequests
     requesters: [platform]

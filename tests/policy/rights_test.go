@@ -8,6 +8,7 @@ package policy
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	authorizationv1 "k8s.io/api/authorization/v1"
@@ -75,6 +76,55 @@ func TestRightsMatrix(t *testing.T) {
 				}
 				if res.Status.Allowed != allowedFor[name] {
 					t.Fatalf("create %s as %s: allowed=%v, want %v", plural, name, res.Status.Allowed, allowedFor[name])
+				}
+			})
+		}
+	}
+}
+
+// The pipelines of Key Vault and Storage Account create ResourceGroupRequests
+// (createResourceGroup) with their own service account. The Role is scoped to
+// that kind in kratix-workloads: no other kind, no delete, no other namespace.
+func TestPipelineServiceAccountsMayOnlyCreateResourceGroupRequests(t *testing.T) {
+	h := startEnv(t, rightsManifests...)
+	clientset, err := kubernetes.NewForConfig(h.cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	accounts := []string{
+		"system:serviceaccount:kratix-workloads:keyvault-resource-configure-configure-keyvault",
+		"system:serviceaccount:kratix-workloads:storage-account-resource-configure-configure-storage-account",
+	}
+	cases := []struct {
+		verb, namespace, resource string
+		allowed                   bool
+	}{
+		{"create", requestNamespace, "resourcegrouprequests", true},
+		{"get", requestNamespace, "resourcegrouprequests", true},
+		{"delete", requestNamespace, "resourcegrouprequests", false},
+		{"update", requestNamespace, "resourcegrouprequests", false},
+		{"create", requestNamespace, "keyvaultrequests", false},
+		{"create", requestNamespace, "namespacerequests", false},
+		{"create", "default", "resourcegrouprequests", false},
+	}
+	for _, account := range accounts {
+		for _, tc := range cases {
+			t.Run(account[strings.LastIndex(account, ":")+1:]+"/"+tc.verb+"/"+tc.namespace+"/"+tc.resource, func(t *testing.T) {
+				sar := &authorizationv1.SubjectAccessReview{
+					Spec: authorizationv1.SubjectAccessReviewSpec{
+						User: account,
+						ResourceAttributes: &authorizationv1.ResourceAttributes{
+							Namespace: tc.namespace, Verb: tc.verb,
+							Group: "marketplace.kratix.io", Resource: tc.resource,
+						},
+					},
+				}
+				res, err := clientset.AuthorizationV1().SubjectAccessReviews().Create(context.Background(), sar, metav1.CreateOptions{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if res.Status.Allowed != tc.allowed {
+					t.Fatalf("%s %s in %s: allowed=%v, want %v", tc.verb, tc.resource, tc.namespace, res.Status.Allowed, tc.allowed)
 				}
 			})
 		}
