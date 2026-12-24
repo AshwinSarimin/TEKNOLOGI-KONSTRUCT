@@ -15,6 +15,7 @@ import SelectField from './form/SelectField';
 import { submitRequest } from './form/submitRequest';
 import type { FormModule, FormModules, FormValues } from './form/types';
 import { RequestKind, requestKindsFromPromises, usePromises } from './requests';
+import { kindKey, useAllowedKinds } from './useAllowedKinds';
 import { useUserBusinessUnits } from './useBusinessUnits';
 
 export interface RequestPageProps {
@@ -33,7 +34,13 @@ export interface RequestPageProps {
 export default function RequestPage({ config, formModules }: RequestPageProps) {
   const { promises, error } = usePromises();
   const identity = useUserBusinessUnits(config);
-  const kinds = useMemo(() => requestKindsFromPromises(promises ?? []), [promises]);
+  const installed = useMemo(() => requestKindsFromPromises(promises ?? []), [promises]);
+  // Only the kinds the user may create: the API server decides at submit, this keeps the list honest.
+  const allowed = useAllowedKinds(installed, config.requestNamespace);
+  const kinds = useMemo(
+    () => (allowed ? installed.filter(kind => allowed.has(kindKey(kind))) : []),
+    [installed, allowed]
+  );
   const [selected, setSelected] = useState<RequestKind | null>(null);
 
   if (error) {
@@ -44,7 +51,7 @@ export default function RequestPage({ config, formModules }: RequestPageProps) {
       <Alert severity="error">Could not determine your business units: {identity.error}</Alert>
     );
   }
-  if (promises === null || identity.loading) {
+  if (promises === null || identity.loading || allowed === null) {
     return <CircularProgress aria-label="Loading" />;
   }
   if (identity.businessUnits.length === 0) {
@@ -57,7 +64,13 @@ export default function RequestPage({ config, formModules }: RequestPageProps) {
     );
   }
   if (kinds.length === 0) {
-    return <Alert severity="info">No Promises are installed.</Alert>;
+    return (
+      <Alert severity="info">
+        {installed.length === 0
+          ? 'No Promises are installed.'
+          : 'Your groups may not request any of the installed Promises.'}
+      </Alert>
+    );
   }
 
   const module = selected ? formModules[selected.kind] : undefined;

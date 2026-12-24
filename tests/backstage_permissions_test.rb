@@ -7,6 +7,7 @@ class BackstagePermissionsTest < Minitest::Test
     'namespace-request' => 'namespace',
     'keyvault-request' => 'keyvault',
     'storage-account-request' => 'storage-account',
+    'resource-group-request' => 'resource-group',
     'onboarding-wizard' => 'team-onboarding'
   }.freeze
 

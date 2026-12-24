@@ -206,6 +206,7 @@ class PlatformModelTest < Minitest::Test
       'namespace-request.yaml' => 'namespace',
       'keyvault-request.yaml' => 'keyvault',
       'storage-account-request.yaml' => 'storage-account',
+      'resource-group-request.yaml' => 'resource-group',
       'onboarding-wizard.yaml' => 'team-onboarding'
     }
     by_template.each do |file, promise|

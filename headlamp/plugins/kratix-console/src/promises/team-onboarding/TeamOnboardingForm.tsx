@@ -4,6 +4,7 @@ import Field from '../../kratix/form/Field';
 import SelectField from '../../kratix/form/SelectField';
 import type { FormModule, FormProps, FormValues } from '../../kratix/form/types';
 import { collectErrors, name, oneOf, required, text } from '../../kratix/form/validators';
+import { EXISTING_GROUP_PATTERN } from '../resourceGroupChoice';
 
 // The TeamOnboardingRequest spec in promises/team-onboarding/promise.yaml, with
 // the checks of the Backstage onboarding wizard
@@ -92,13 +93,40 @@ function TeamOnboardingForm({ values, errors, onChange }: FormProps) {
         required
       />
       <Typography variant="subtitle2">Resources</Typography>
-      <BooleanField
-        name="namespace"
-        label="Kubernetes namespace"
-        value={values.namespace === true}
+      <Typography variant="body2">
+        Kubernetes namespace {text(values.appName) || '<team>'}-
+        {text(values.environment) || '<env>'} is always created.
+      </Typography>
+      <SelectField
+        name="resourceGroupMode"
+        label="Azure resource group"
+        value={text(values.resourceGroupMode) || 'none'}
+        options={[
+          { value: 'none', label: 'None' },
+          { value: 'new', label: 'Create a new resource group' },
+          { value: 'existing', label: 'Use an existing resource group' },
+        ]}
         onChange={onChange}
-        helperText="A namespace on the workload cluster for the team's workloads."
+        error={errors.resourceGroupMode}
+        helperText="A Key Vault and a Storage Account share one resource group. Needed if you choose either."
       />
+      {text(values.resourceGroupMode) === 'new' && (
+        <Typography variant="body2">
+          Created as teknologi-eur1-{text(values.environment) || '<env>'}-
+          {text(values.appName) || '<team>'}-rg.
+        </Typography>
+      )}
+      {text(values.resourceGroupMode) === 'existing' && (
+        <Field
+          name="existingResourceGroup"
+          label="Existing resource group"
+          value={text(values.existingResourceGroup)}
+          onChange={onChange}
+          error={errors.existingResourceGroup}
+          helperText="Full name, for example teknologi-eur1-dev-platform-rg."
+          required
+        />
+      )}
       <BooleanField
         name="keyvault"
         label="Azure Key Vault"
@@ -125,6 +153,21 @@ function list(value: unknown): string[] {
     .filter(item => item !== '');
 }
 
+/** A Key Vault or Storage Account needs a group; an existing one needs a valid name. */
+function groupErrors(values: FormValues): Record<string, string | undefined> {
+  const mode = text(values.resourceGroupMode);
+  if ((values.keyvault === true || values.storageAccount === true) && mode === 'none') {
+    return {
+      resourceGroupMode:
+        'A Key Vault or Storage Account needs a resource group: create a new one or use an existing one',
+    };
+  }
+  if (mode === 'existing' && !EXISTING_GROUP_PATTERN.test(text(values.existingResourceGroup))) {
+    return { existingResourceGroup: 'Use the full name, like teknologi-eur1-dev-platform-rg' };
+  }
+  return {};
+}
+
 export const teamOnboardingForm: FormModule = {
   kind: 'TeamOnboardingRequest',
   title: 'Team onboarding',
@@ -138,7 +181,8 @@ export const teamOnboardingForm: FormModule = {
     teamMembers: '',
     environment: 'dev',
     location: 'westeurope',
-    namespace: true,
+    resourceGroupMode: 'none',
+    existingResourceGroup: '',
     keyvault: false,
     storageAccount: false,
   },
@@ -161,6 +205,12 @@ export const teamOnboardingForm: FormModule = {
         'Azure region',
         LOCATIONS.map(l => l.value)
       ),
+      resourceGroupMode: oneOf(values.resourceGroupMode, 'Resource group', [
+        'none',
+        'new',
+        'existing',
+      ]),
+      ...groupErrors(values),
     }),
   // As the Backstage onboarding wizard names it: <team name>-<environment>-onboarding.
   requestName: values => `${text(values.appName)}-${text(values.environment)}-onboarding`,
@@ -175,7 +225,10 @@ export const teamOnboardingForm: FormModule = {
     environment: text(values.environment),
     location: text(values.location),
     resources: {
-      namespace: values.namespace === true,
+      namespace: true,
+      resourceGroup: text(values.resourceGroupMode) === 'new',
+      existingResourceGroup:
+        text(values.resourceGroupMode) === 'existing' ? text(values.existingResourceGroup) : '',
       keyvault: values.keyvault === true,
       storageAccount: values.storageAccount === true,
     },

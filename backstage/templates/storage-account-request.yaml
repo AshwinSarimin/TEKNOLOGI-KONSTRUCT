@@ -25,13 +25,13 @@ spec:
       backstage:permissions:
         tags: [storage-account]
       description: |
-        The storage account is named `tek{appName}{environment}sa` (Azure rules:
-        lowercase alphanumeric, max 24 chars) inside your team's resource group
-        `teknologi-eur1-{environment}-{appName}-rg` (created during team onboarding).
+        The storage account is named `tek{appName}{environment}sa` (Azure rules: lowercase alphanumeric, max 24 chars) in a new or an existing resource group.
+        A new group is created for you (named `teknologi-eur1-{environment}-{name}-rg`).
       required:
         - appName
         - environment
         - businessUnit
+        - resourceGroupMode
       properties:
         appName:
           title: Application Name
@@ -54,6 +54,36 @@ spec:
           type: string
           default: westeurope
           enum: [westeurope, northeurope]
+        resourceGroupMode:
+          title: Resource group
+          type: string
+          default: new
+          enum: [new, existing]
+          enumNames:
+            - Create a new resource group
+            - Use an existing resource group
+      dependencies:
+        resourceGroupMode:
+          oneOf:
+            - properties:
+                resourceGroupMode:
+                  const: new
+                resourceGroupName:
+                  title: New resource group name
+                  type: string
+                  description: Created as `teknologi-eur1-{environment}-{name}-rg`. Lowercase, hyphenated.
+                  pattern: '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'
+                  maxLength: 40
+              required: [resourceGroupName]
+            - properties:
+                resourceGroupMode:
+                  const: existing
+                existingResourceGroup:
+                  title: Existing resource group
+                  type: string
+                  description: Full name, for example `teknologi-eur1-dev-platform-rg`.
+                  pattern: '^teknologi-eur1-(dev|tst|acc|prd)-[a-z][a-z0-9]*(-[a-z0-9]+)*-rg$'
+              required: [existingResourceGroup]
 
   steps:
     - id: request-storage-account
@@ -75,12 +105,13 @@ spec:
             appName: ${{ parameters.appName }}
             environment: ${{ parameters.environment }}
             location: ${{ parameters.location }}
-            resourceGroupName: teknologi-eur1-${{ parameters.environment }}-${{ parameters.appName }}-rg
+            resourceGroupName: ${{ parameters.existingResourceGroup if parameters.resourceGroupMode == 'existing' else 'teknologi-eur1-' + parameters.environment + '-' + parameters.resourceGroupName + '-rg' }}
+            createResourceGroup: ${{ parameters.resourceGroupMode == 'new' }}
 
   output:
     text:
       - title: Request submitted
         content: |
           Storage account for `${{ parameters.appName }}-${{ parameters.environment }}` is being
-          provisioned in `teknologi-eur1-${{ parameters.environment }}-${{ parameters.appName }}-rg`.
+          provisioned in resource group `${{ parameters.existingResourceGroup if parameters.resourceGroupMode == 'existing' else 'teknologi-eur1-' + parameters.environment + '-' + parameters.resourceGroupName + '-rg' }}`.
           You will receive a Slack notification when it is live.

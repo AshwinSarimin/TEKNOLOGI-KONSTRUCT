@@ -1,0 +1,79 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: resource-group-request
+  title: Azure Resource Group
+  description: |
+    Request an Azure resource group. Platform only. Product and Research get a
+    new group through their Key Vault, Storage Account or onboarding request.
+  tags:
+    - platform
+    - kratix
+    # Gated by the platform permission policy: only Platform members
+    # (see backend/src/permissionPolicy.ts).
+    - resource-group
+  labels:
+    teknologi.io/access: resource-group
+spec:
+  owner: group:platform
+  type: resource
+
+  parameters:
+    - title: Resource group details
+      backstage:permissions:
+        tags: [resource-group]
+      description: |
+        The group is created as `teknologi-eur1-{environment}-{name}-rg`.
+      required:
+        - name
+        - environment
+        - businessUnit
+      properties:
+        name:
+          title: Name
+          type: string
+          description: Lowercase, hyphenated, for example `platform` or `app-a`
+          pattern: '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'
+          maxLength: 40
+        environment:
+          title: Environment
+          type: string
+          default: dev
+          enum: [dev, tst, acc, prd]
+        businessUnit:
+          title: Business unit
+          type: string
+          description: Business unit that owns this request. Shown in the Headlamp business-unit view.
+          enum: [platform]
+        location:
+          title: Azure Region
+          type: string
+          default: westeurope
+          enum: [westeurope, northeurope]
+
+  steps:
+    - id: request-resource-group
+      name: Submit resource group request
+      backstage:permissions:
+        tags: [resource-group]
+      action: kratix:apply
+      input:
+        manifest:
+          apiVersion: marketplace.kratix.io/v1alpha1
+          kind: ResourceGroupRequest
+          metadata:
+            name: ${{ parameters.name }}-${{ parameters.environment }}-rg
+            namespace: kratix-workloads
+            labels:
+              teknologi.io/business-unit: ${{ parameters.businessUnit }}
+          spec:
+            name: ${{ parameters.name }}
+            environment: ${{ parameters.environment }}
+            location: ${{ parameters.location }}
+
+  output:
+    text:
+      - title: Request submitted
+        content: |
+          Resource group `teknologi-eur1-${{ parameters.environment }}-${{ parameters.name }}-rg`
+          is being created.

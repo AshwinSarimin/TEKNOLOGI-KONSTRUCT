@@ -566,13 +566,21 @@ kubectl --context k3d-k3d-teknologi-hub-cluster -n kratix-workloads \
 
 ### Backstage requests and business units
 
-The Backstage request templates (namespace, KeyVault, storage account and the onboarding
-wizard) have a required **Business unit** field with the values `platform`,
+The Backstage request templates (namespace, KeyVault, storage account, resource group and the
+onboarding wizard) have a required **Business unit** field with the values `platform`,
 `product` or `research`. They write it as the label
 `teknologi.io/business-unit` on the request in `kratix-workloads`.
 The Headlamp business-unit view filters on this label. Requests without the label
 (created before this change, or through the REST API without it) appear only in the
 "All" view, with business unit `-`.
+
+The Key Vault and Storage Account forms (Backstage and Headlamp) ask for a new or an existing
+resource group: a new one is created as `teknologi-eur1-{environment}-{name}-rg` and sent as
+`createResourceGroup: true`; an existing one is typed as its full name. The onboarding form asks
+for no group, a new group or an existing one; the namespace is always included. The Headlamp
+request page lists only the Promises the signed-in user may create (a SelfSubjectAccessReview per
+kind); the API server still decides at submit. The resource group template is for the platform
+business unit.
 
 A TeamOnboarding request whose approval PR is closed without merging shows
 `status.approval.state: Rejected` and its workflow is suspended. Requesters cannot

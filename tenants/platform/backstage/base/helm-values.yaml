@@ -122,6 +122,8 @@ backstage:
           target: https://github.com/AshwinSarimin/TEKNOLOGI-KONSTRUCT/blob/main/backstage/templates/keyvault-request.yaml
         - type: url
           target: https://github.com/AshwinSarimin/TEKNOLOGI-KONSTRUCT/blob/main/backstage/templates/storage-account-request.yaml
+        - type: url
+          target: https://github.com/AshwinSarimin/TEKNOLOGI-KONSTRUCT/blob/main/backstage/templates/resource-group-request.yaml
     techdocs:
       builder: local
       generator:
