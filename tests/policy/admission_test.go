@@ -91,6 +91,7 @@ var requestKinds = map[string]string{
 	"storageaccountrequests":          "StorageAccountRequest",
 	"storageaccountterraformrequests": "StorageAccountTerraformRequest",
 	"teamonboardingrequests":          "TeamOnboardingRequest",
+	"resourcegrouprequests":           "ResourceGroupRequest",
 }
 
 func testCRDs() []*apiextensionsv1.CustomResourceDefinition {

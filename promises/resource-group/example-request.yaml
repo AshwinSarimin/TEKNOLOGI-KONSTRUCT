@@ -1,0 +1,11 @@
+# Test with: kubectl apply -f example-request.yaml --context k3d-k3d-teknologi-hub-cluster
+# Creates the Azure resource group teknologi-eur1-dev-platform-rg.
+apiVersion: marketplace.kratix.io/v1alpha1
+kind: ResourceGroupRequest
+metadata:
+  name: platform-dev-rg
+  namespace: kratix-workloads
+spec:
+  name: platform
+  environment: dev
+  location: westeurope

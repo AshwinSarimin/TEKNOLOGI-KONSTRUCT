@@ -9,4 +9,5 @@ export const ACCESS: Record<string, string[]> = {
   'storage-account': ['platform', 'product'],
   'storage-account-terraform': ['platform'],
   'team-onboarding': ['platform', 'product'],
+  'resource-group': ['platform'],
 };

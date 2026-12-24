@@ -803,6 +803,12 @@ delete a request):
 | storage-account | platform, product |
 | storage-account-terraform | platform |
 | team-onboarding | platform, product |
+| resource-group | platform |
+
+A `ResourceGroupRequest` (`promises/resource-group/example-request.yaml`) creates the Azure
+resource group `teknologi-eur1-{environment}-{name}-rg` through Crossplane. Only the platform
+business unit can request it directly. The Promise also installs the `XResourceGroup`
+definition, so it must be installed before Team onboarding provisions anything.
 
 A request created or changed with an Entra identity (Headlamp, kubectl) must
 carry, checked by the ValidatingAdmissionPolicy `konstruct-request-admission`:

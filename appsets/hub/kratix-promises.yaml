@@ -20,6 +20,7 @@ spec:
           - promise: storage-account
           - promise: storage-account-terraform
           - promise: team-onboarding
+          - promise: resource-group
 
   template:
     metadata:

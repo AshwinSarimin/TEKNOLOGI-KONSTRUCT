@@ -28,6 +28,7 @@ var rightsManifests = []string{
 	"promises/storage-account/rbac.yaml",
 	"promises/storage-account-terraform/rbac.yaml",
 	"promises/team-onboarding/rbac.yaml",
+	"promises/resource-group/rbac.yaml",
 }
 
 func TestRightsMatrix(t *testing.T) {
@@ -48,6 +49,7 @@ func TestRightsMatrix(t *testing.T) {
 		"storageaccountrequests":          {"platform", "product"},
 		"storageaccountterraformrequests": {"platform"},
 		"teamonboardingrequests":          {"platform", "product"},
+		"resourcegrouprequests":           {"platform"},
 	}
 
 	for plural := range requestKinds {

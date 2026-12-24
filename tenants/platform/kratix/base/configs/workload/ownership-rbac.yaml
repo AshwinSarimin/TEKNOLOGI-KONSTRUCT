@@ -36,3 +36,6 @@ subjects:
 - kind: ServiceAccount
   name: team-onboarding-resource-configure-pr-watcher
   namespace: kratix-workloads
+- kind: ServiceAccount
+  name: resource-group-resource-configure-configure-resource-group
+  namespace: kratix-workloads
