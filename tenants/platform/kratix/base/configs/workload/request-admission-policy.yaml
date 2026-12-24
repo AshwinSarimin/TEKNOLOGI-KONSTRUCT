@@ -6,7 +6,7 @@
 #   user; on UPDATE the old and the new owner must both be the user.
 # - Business unit: on CREATE the teknologi.io/business-unit label must be a
 #   key of the business-unit-groups ConfigMap, and the user must be in that
-#   key's group (Platform Core may use any business unit). On UPDATE the label
+#   key's group (Platform may use any business unit). On UPDATE the label
 #   cannot change.
 #
 # Tests: tests/policy (Go, envtest).
@@ -54,9 +54,9 @@ spec:
       ? oldObject.metadata.labels['teknologi.io/business-unit'] : ''
   - name: buGroups
     expression: "has(params.data) ? params.data : {}"
-  - name: isPlatformCore
+  - name: isPlatform
     expression: >-
-      'platform-core' in variables.buGroups && variables.buGroups['platform-core'] in variables.userGroups
+      'platform' in variables.buGroups && variables.buGroups['platform'] in variables.userGroups
   validations:
   - expression: request.operation != 'CREATE' || variables.owner == variables.user
     messageExpression: >-
@@ -73,7 +73,7 @@ spec:
       'label teknologi.io/business-unit "' + variables.bu + '" is not a business unit (ConfigMap kratix-workloads/business-unit-groups)'
   - expression: >-
       request.operation != 'CREATE' || !(variables.bu in variables.buGroups)
-      || variables.isPlatformCore || variables.buGroups[variables.bu] in variables.userGroups
+      || variables.isPlatform || variables.buGroups[variables.bu] in variables.userGroups
     messageExpression: >-
       'label teknologi.io/business-unit "' + variables.bu + '": you are not a member of that business unit'
   - expression: request.operation != 'UPDATE' || variables.bu == variables.oldBu

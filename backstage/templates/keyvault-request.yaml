@@ -5,11 +5,11 @@ metadata:
   title: Azure KeyVault
   description: |
     Request an Azure KeyVault in your team's resource group. Available to the
-    Product and Research teams — provisioned directly, no approval required.
+    Platform, Product and Research teams — provisioned directly, no approval required.
   tags:
     - platform
     - kratix
-    # Gated by the platform permission policy — only Product and Research members
+    # Gated by the platform permission policy — only Product and Research members (and Platform)
     # can execute this template (see backend/src/permissionPolicy.ts)
     - features-only
   # The label hides the entity from catalog/Create lists for non-members;
@@ -17,7 +17,7 @@ metadata:
   labels:
     teknologi.io/access: features-only
 spec:
-  owner: group:platform-core
+  owner: group:platform
   type: resource
 
   parameters:
@@ -48,7 +48,7 @@ spec:
           title: Business unit
           type: string
           description: Business unit that owns this request. Shown in the Headlamp business-unit view.
-          enum: [platform-core, product, research]
+          enum: [platform, product, research]
         location:
           title: Azure Region
           type: string

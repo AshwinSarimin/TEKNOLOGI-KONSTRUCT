@@ -5,12 +5,12 @@ metadata:
   title: Request Platform Capabilities
   description: |
     Request platform resources for your system.
-    Available to platform teams (Platform Core, Research, Product) only.
+    Available to platform teams (Platform, Research, Product) only.
   tags:
     - platform
     - capabilities
 spec:
-  owner: group:platform-core
+  owner: group:platform
   type: service
 
   parameters:
@@ -21,7 +21,7 @@ spec:
         Select your team, environment, and the resources you need.
         Resource names will be derived from your system name and environment.
 
-        > ℹ️ Available to **platform teams only** (Platform Core, Research, Product).
+        > ℹ️ Available to **platform teams only** (Platform, Research, Product).
       required:
         - platformTeam
         - environment
@@ -32,11 +32,11 @@ spec:
           type: string
           description: The platform team requesting these resources
           enum:
-            - platform-core
+            - platform
             - research
             - product
           enumNames:
-            - Platform Core — Platform
+            - Platform — Platform
             - Research — Runtime Engineering
             - Product — Kafka / Confluent
           ui:autofocus: true

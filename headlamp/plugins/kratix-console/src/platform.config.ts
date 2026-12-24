@@ -6,5 +6,5 @@ export const platformConfig: KratixPluginConfig = {
   ownerAnnotation: 'teknologi.io/request-owner',
   businessUnitLabel: 'teknologi.io/business-unit',
   businessUnitConfigMap: 'business-unit-groups',
-  adminBusinessUnit: 'platform-core',
+  adminBusinessUnit: 'platform',
 };

@@ -27,7 +27,7 @@ func TestApprovalBindsEveryProvisioningField(t *testing.T) {
 	}
 	changes := map[string]func(*Request){
 		"appName":                func(r *Request) { r.Spec.AppName = "other" },
-		"businessUnit":           func(r *Request) { r.Spec.BusinessUnit = "commerce" },
+		"businessUnit":           func(r *Request) { r.Spec.BusinessUnit = "research" },
 		"description":            func(r *Request) { r.Spec.Description = "changed" },
 		"displayName":            func(r *Request) { r.Spec.DisplayName = "Changed" },
 		"environment":            func(r *Request) { r.Spec.Environment = "tst" },

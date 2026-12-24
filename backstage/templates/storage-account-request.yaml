@@ -5,25 +5,25 @@ metadata:
   title: Azure Storage Account
   description: |
     Request an Azure Storage Account (Crossplane-provisioned) in your team's
-    resource group. Available to platform teams only.
+    resource group. Available to Platform and Product teams.
   tags:
     - platform
     - kratix
-    # Gated by the platform permission policy — only Platform Core members
+    # Gated by the platform permission policy — only Platform and Product members
     # can execute this template (see backend/src/permissionPolicy.ts)
-    - platform-only
+    - product-platform
   # The label hides the entity from catalog/Create lists for non-members;
   # the tag above additionally blocks scaffolder parameter/step access.
   labels:
-    teknologi.io/access: platform-only
+    teknologi.io/access: product-platform
 spec:
-  owner: group:platform-core
+  owner: group:platform
   type: resource
 
   parameters:
     - title: Storage Account details
       backstage:permissions:
-        tags: [platform-only]
+        tags: [product-platform]
       description: |
         The storage account is named `tek{appName}{environment}sa` (Azure rules:
         lowercase alphanumeric, max 24 chars) inside your team's resource group
@@ -48,7 +48,7 @@ spec:
           title: Business unit
           type: string
           description: Business unit that owns this request. Shown in the Headlamp business-unit view.
-          enum: [platform-core, product, research]
+          enum: [platform, product]
         location:
           title: Azure Region
           type: string
@@ -59,7 +59,7 @@ spec:
     - id: request-storage-account
       name: Submit storage account request
       backstage:permissions:
-        tags: [platform-only]
+        tags: [product-platform]
       action: kratix:apply
       input:
         manifest:

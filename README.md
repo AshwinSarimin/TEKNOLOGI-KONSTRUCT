@@ -356,7 +356,7 @@ az ad app update --id "$AUTH_SP_CLIENT_ID" \
 
 # Team groups. Put their object IDs in tenants/platform/headlamp/base/configs/rbac.yaml
 # and the app's client ID in tenants/platform/headlamp/base/configs/oidc-config.yaml.
-for g in konstruct-platform-core konstruct-product konstruct-research konstruct-commerce; do
+for g in konstruct-platform konstruct-product konstruct-research; do
   az ad group create --display-name "$g" --mail-nickname "$g" --query id -o tsv
 done
 
@@ -567,8 +567,8 @@ kubectl --context k3d-k3d-teknologi-hub-cluster -n kratix-workloads \
 ### Backstage requests and business units
 
 The Backstage request templates (namespace, KeyVault, storage account and the onboarding
-wizard) have a required **Business unit** field with the values `platform-core`,
-`product`, `research` or `commerce`. They write it as the label
+wizard) have a required **Business unit** field with the values `platform`,
+`product` or `research`. They write it as the label
 `teknologi.io/business-unit` on the request in `kratix-workloads`.
 The Headlamp business-unit view filters on this label. Requests without the label
 (created before this change, or through the REST API without it) appear only in the
@@ -576,7 +576,7 @@ The Headlamp business-unit view filters on this label. Requests without the labe
 
 A TeamOnboarding request whose approval PR is closed without merging shows
 `status.approval.state: Rejected` and its workflow is suspended. Requesters cannot
-delete requests: Platform Core deletes it, after which the requester submits it again.
+delete requests: Platform deletes it, after which the requester submits it again.
 
 ```bash
 kubectl --context k3d-k3d-teknologi-hub-cluster -n kratix-workloads delete teamonboardingrequests <name>
@@ -788,7 +788,7 @@ For the workload cluster use `k3d-k3d-teknologi-workload-cluster` and port `8091
 
 Headlamp: `https://headlamp.konstruct.teknologik8s.nl`, sign in with Entra ID.
 Members of the `konstruct-*` groups can view Promises and the requests in
-`kratix-workloads`. Members of `konstruct-platform-core` are cluster-admin on
+`kratix-workloads`. Members of `konstruct-platform` are cluster-admin on
 the hub.
 
 Who can request which Promise (`promises/<name>/rbac.yaml`; no group can
@@ -796,25 +796,22 @@ delete a request):
 
 | Promise | Groups |
 |---|---|
-| namespace | platform-core, product, research, commerce |
-| keyvault | platform-core, product, research |
-| storage-account | platform-core |
-| storage-account-terraform | platform-core |
-| team-onboarding | platform-core, product, research, commerce |
+| namespace | platform, product, research |
+| keyvault | platform, product, research |
+| storage-account | platform, product |
+| storage-account-terraform | platform |
+| team-onboarding | platform, product |
 
 A request created or changed with an Entra identity (Headlamp, kubectl) must
 carry, checked by the ValidatingAdmissionPolicy `konstruct-request-admission`:
 
 - the annotation `teknologi.io/request-owner: oidc:<email>`, the signed-in user;
-- the label `teknologi.io/business-unit`: `platform-core`, `product`,
-  `research` or `commerce` (the keys of the ConfigMap
+- the label `teknologi.io/business-unit`: `platform`, `product` or
+  `research` (the keys of the ConfigMap
   `kratix-workloads/business-unit-groups`). The user must be in that business
-  unit's group; Platform Core may use any. The label cannot change afterwards.
+  unit's group; Platform may use any. The label cannot change afterwards.
 
-Business unit `commerce` gets a namespace only: for every requester, the
-policy `konstruct-commerce-resources` denies commerce KeyVault and Storage Account
-requests and TeamOnboarding requests with `resources.keyvault` or
-`resources.storageAccount`. Backstage does not offer these options to commerce.
+Backstage offers each template to the same groups (`backend/src/permissionPolicy.ts`).
 
 In Headlamp, the plugin adds a **Platform** section to the sidebar:
 
@@ -825,7 +822,7 @@ In Headlamp, the plugin adds a **Platform** section to the sidebar:
   kubectl or Backstage.
 - **Requests**: the requests of your business units, updated live, with
   status and, for TeamOnboarding, the approval state and a link to the pull
-  request. Platform Core can switch to **All**.
+  request. Platform can switch to **All**.
 
 Backstage and the REST API are not checked by `konstruct-request-admission`.
 Test the policies offline (Go, downloads the envtest binaries):
