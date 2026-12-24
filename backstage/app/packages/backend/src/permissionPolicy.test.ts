@@ -4,6 +4,13 @@ import type {
   PolicyQueryUser,
 } from '@backstage/plugin-permission-node';
 import { PlatformPermissionPolicy } from './permissionPolicy';
+import { ACCESS } from './accessLevels.generated';
+
+const allLevels = Object.keys(ACCESS);
+const deniedFor = (groups: string[]) =>
+  Object.entries(ACCESS)
+    .filter(([, allowed]) => !groups.some(g => allowed.includes(g)))
+    .map(([level]) => level);
 
 const scaffolderRead: PolicyQuery = {
   permission: {
@@ -65,36 +72,33 @@ it.each([
       request,
       user([]),
     );
-    expect(decision).toEqual(
-      expectedRestrictions(resourceType, [
-        'features-only',
-        'product-platform',
-        'platform-only',
-      ]),
-    );
+    expect(decision).toEqual(expectedRestrictions(resourceType, allLevels));
   },
 );
 
 it('fails closed when no user identity is supplied', async () => {
   const decision = await new PlatformPermissionPolicy().handle(scaffolderRead);
   expect(decision).toEqual(
-    expectedRestrictions('scaffolder-template', [
-      'features-only',
-      'product-platform',
-      'platform-only',
-    ]),
+    expectedRestrictions('scaffolder-template', allLevels),
   );
 });
 
-it.each([
-  { groups: ['product'], denied: ['platform-only'] },
-  { groups: ['research'], denied: ['product-platform', 'platform-only'] },
-])('restricts only $denied for $groups', async ({ groups, denied }) => {
-  const decision = await new PlatformPermissionPolicy().handle(
-    scaffolderRead,
-    user(groups),
-  );
-  expect(decision).toEqual(expectedRestrictions('scaffolder-template', denied));
+it.each([{ groups: ['product'] }, { groups: ['research'] }])(
+  'restricts exactly the Promises $groups may not request',
+  async ({ groups }) => {
+    const decision = await new PlatformPermissionPolicy().handle(
+      scaffolderRead,
+      user(groups),
+    );
+    expect(decision).toEqual(
+      expectedRestrictions('scaffolder-template', deniedFor(groups)),
+    );
+  },
+);
+
+it('lets research request a Key Vault and not a Storage Account', () => {
+  expect(ACCESS['keyvault']).toContain('research');
+  expect(ACCESS['storage-account']).not.toContain('research');
 });
 
 it('allows a member of the platform group everything', async () => {

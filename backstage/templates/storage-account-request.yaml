@@ -11,11 +11,11 @@ metadata:
     - kratix
     # Gated by the platform permission policy — only Platform and Product members
     # can execute this template (see backend/src/permissionPolicy.ts)
-    - product-platform
+    - storage-account
   # The label hides the entity from catalog/Create lists for non-members;
   # the tag above additionally blocks scaffolder parameter/step access.
   labels:
-    teknologi.io/access: product-platform
+    teknologi.io/access: storage-account
 spec:
   owner: group:platform
   type: resource
@@ -23,7 +23,7 @@ spec:
   parameters:
     - title: Storage Account details
       backstage:permissions:
-        tags: [product-platform]
+        tags: [storage-account]
       description: |
         The storage account is named `tek{appName}{environment}sa` (Azure rules:
         lowercase alphanumeric, max 24 chars) inside your team's resource group
@@ -59,7 +59,7 @@ spec:
     - id: request-storage-account
       name: Submit storage account request
       backstage:permissions:
-        tags: [product-platform]
+        tags: [storage-account]
       action: kratix:apply
       input:
         manifest:

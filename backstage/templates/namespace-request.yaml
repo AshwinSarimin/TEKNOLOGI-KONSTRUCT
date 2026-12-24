@@ -4,17 +4,23 @@ metadata:
   name: namespace-request
   title: Kubernetes Namespace
   description: |
-    Request a Kubernetes namespace on the workload cluster. Available to all teams —
-    provisioned directly, no approval required.
+    Request a Kubernetes namespace on the workload cluster. Available to Platform, Product and
+    Research teams — provisioned directly, no approval required.
   tags:
     - platform
     - kratix
+    # Gated by the platform permission policy (backend/src/permissionPolicy.ts)
+    - namespace
+  labels:
+    teknologi.io/access: namespace
 spec:
   owner: group:platform
   type: resource
 
   parameters:
     - title: Namespace details
+      backstage:permissions:
+        tags: [namespace]
       required:
         - appName
         - environment
@@ -45,6 +51,8 @@ spec:
 
   steps:
     - id: request-namespace
+      backstage:permissions:
+        tags: [namespace]
       name: Submit namespace request
       action: kratix:apply
       input:

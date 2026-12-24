@@ -2,10 +2,12 @@ require 'minitest/autorun'
 require 'yaml'
 
 class BackstagePermissionsTest < Minitest::Test
+  # template file => the Promise whose name is its access label and tag
   RESTRICTED = {
-    'keyvault-request' => 'features-only',
-    'storage-account-request' => 'product-platform',
-    'onboarding-wizard' => 'product-platform'
+    'namespace-request' => 'namespace',
+    'keyvault-request' => 'keyvault',
+    'storage-account-request' => 'storage-account',
+    'onboarding-wizard' => 'team-onboarding'
   }.freeze
 
   def test_restricted_templates_tag_every_parameter_and_step_for_scaffolder_authorization
