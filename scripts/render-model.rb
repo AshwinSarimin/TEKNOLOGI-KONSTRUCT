@@ -38,6 +38,7 @@ def load_model(path)
   raise ModelError, 'promises must be a non-empty mapping' unless promises.is_a?(Hash) && !promises.empty?
 
   units.each do |key, unit|
+    raise ModelError, "business unit #{key}: must be a mapping" unless unit.is_a?(Hash)
     raise ModelError, "business unit #{key}: key must be lowercase and hyphenated" unless key =~ /\A[a-z][a-z0-9-]*\z/
 
     %w[displayName groupName groupObjectId].each do |field|
@@ -54,6 +55,7 @@ def load_model(path)
   raise ModelError, 'two business units share a groupObjectId' unless ids.uniq.size == ids.size
 
   promises.each do |name, promise|
+    raise ModelError, "promise #{name}: must be a mapping" unless promise.is_a?(Hash)
     raise ModelError, "promise #{name}: resource is required" if promise['resource'].to_s.empty?
 
     requesters = promise['requesters']
@@ -64,6 +66,8 @@ def load_model(path)
 
     pipeline = promise['pipeline']
     next unless pipeline
+
+    raise ModelError, "promise #{name}: pipeline must be a mapping" unless pipeline.is_a?(Hash)
 
     raise ModelError, "promise #{name}: pipeline.serviceAccount is required" if pipeline['serviceAccount'].to_s.empty?
     unless pipeline['creates'].is_a?(Array) && !pipeline['creates'].empty?
@@ -326,8 +330,11 @@ def main(argv)
     arg = args.shift
     case arg
     when '--check' then check = true
-    when '--root' then root = File.expand_path(args.shift.to_s)
-    when '--model' then model_path = File.expand_path(args.shift.to_s)
+    when '--root', '--model'
+      value = args.shift
+      raise ModelError, "#{arg} needs a value" if value.nil? || value.start_with?('--')
+
+      arg == '--root' ? root = File.expand_path(value) : model_path = File.expand_path(value)
     else
       warn "unknown argument #{arg}\n#{File.read(__FILE__)[/^# Usage:.*?\n(?=#\n)/m]}"
       return 2
@@ -366,6 +373,9 @@ if $PROGRAM_NAME == __FILE__
     exit main(ARGV)
   rescue ModelError => e
     warn "model error: #{e.message}"
+    exit 1
+  rescue Errno::ENOENT, Psych::SyntaxError => e
+    warn "cannot read the model: #{e.message}"
     exit 1
   end
 end

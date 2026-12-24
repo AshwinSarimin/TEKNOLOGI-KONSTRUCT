@@ -126,12 +126,35 @@ class PlatformModelTest < Minitest::Test
     end
   end
 
+  def test_missing_or_broken_input_is_a_clean_error
+    _out, err, status = render('--check', '--model', '/nonexistent/model.yaml')
+    assert_equal 1, status.exitstatus
+    assert_includes err, 'cannot read the model'
+    refute_includes err, 'from '
+    _out, err, status = render('--check', '--root')
+    assert_equal 1, status.exitstatus
+    assert_includes err, '--root needs a value'
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, 'model.yaml')
+      File.write(path, "businessUnits: [unclosed\n")
+      _out, err, status = render('--check', '--model', path)
+      assert_equal 1, status.exitstatus
+      assert_includes err, 'cannot read the model'
+    end
+    with_model(->(m) { m['businessUnits']['product'] = 'not a mapping' }) do |path, dir|
+      _out, err, status = render('--check', '--model', path, '--root', dir)
+      assert_equal 1, status.exitstatus
+      assert_includes err, 'must be a mapping'
+      refute_includes err, 'NoMethodError'
+    end
+  end
+
   # -- the files that are not generated agree with the model ------------------
 
   def test_team_onboarding_business_unit_enum_equals_the_model
     promise = YAML.load_file('promises/team-onboarding/promise.yaml')
     enum = promise.dig('spec', 'api', 'spec', 'versions', 0, 'schema', 'openAPIV3Schema', 'properties', 'spec', 'properties', 'businessUnit', 'enum')
-    assert_equal UNITS.keys.sort, enum.sort
+    assert_equal UNITS.keys.sort, enum.sort, 'promises/team-onboarding/promise.yaml: businessUnit enum differs from the business units of the model'
   end
 
   def test_backstage_template_business_unit_enums_are_business_units
