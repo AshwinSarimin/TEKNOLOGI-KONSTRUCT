@@ -17,12 +17,11 @@ interface AccessReview {
  * is submitted, so a failed check never takes away a right.
  */
 export function useAllowedKinds(kinds: RequestKind[], namespace: string): Set<string> | null {
-  const [allowed, setAllowed] = useState<Set<string> | null>(null);
+  const [result, setResult] = useState<{ signature: string; allowed: Set<string> } | null>(null);
   const signature = kinds.map(kindKey).sort().join(',');
 
   useEffect(() => {
     let cancelled = false;
-    setAllowed(null);
     Promise.all(
       kinds.map(kind =>
         post('/apis/authorization.k8s.io/v1/selfsubjectaccessreviews', {
@@ -42,7 +41,10 @@ export function useAllowedKinds(kinds: RequestKind[], namespace: string): Set<st
       )
     ).then(results => {
       if (!cancelled) {
-        setAllowed(new Set(kinds.filter((_, i) => results[i]).map(kindKey)));
+        setResult({
+          signature,
+          allowed: new Set(kinds.filter((_, i) => results[i]).map(kindKey)),
+        });
       }
     });
     return () => {
@@ -52,5 +54,6 @@ export function useAllowedKinds(kinds: RequestKind[], namespace: string): Set<st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature, namespace]);
 
-  return allowed;
+  // A result for other kinds (the Promises were still loading) is not an answer yet.
+  return result?.signature === signature ? result.allowed : null;
 }

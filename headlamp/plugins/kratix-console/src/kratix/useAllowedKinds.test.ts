@@ -57,4 +57,17 @@ describe('useAllowedKinds', () => {
       [kindKey(kinds[0]), kindKey(kinds[2])].sort()
     );
   });
+
+  it('is loading again, not stale, when the kinds change', async () => {
+    post.mockResolvedValue({ status: { allowed: true } });
+    const { result, rerender } = renderHook(({ list }) => useAllowedKinds(list, 'requests'), {
+      initialProps: { list: [] as RequestKind[] },
+    });
+    await waitFor(() => expect(result.current).not.toBeNull());
+    expect(result.current?.size).toBe(0);
+
+    rerender({ list: kinds });
+    expect(result.current).toBeNull();
+    await waitFor(() => expect(result.current?.size).toBe(3));
+  });
 });
