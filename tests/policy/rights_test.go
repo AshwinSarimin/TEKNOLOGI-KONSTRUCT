@@ -130,3 +130,50 @@ func TestPipelineServiceAccountsMayOnlyCreateResourceGroupRequests(t *testing.T)
 		}
 	}
 }
+
+// The pr-watcher of Team onboarding creates the requests of the team after
+// the approval is merged. Its Role names the four kinds it composes: nothing
+// else, no delete, no other namespace.
+func TestOnboardingWatcherMayOnlyCreateTheComposedRequests(t *testing.T) {
+	h := startEnv(t, rightsManifests...)
+	clientset, err := kubernetes.NewForConfig(h.cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const watcher = "system:serviceaccount:kratix-workloads:team-onboarding-resource-configure-pr-watcher"
+	cases := []struct {
+		verb, namespace, resource string
+		allowed                   bool
+	}{
+		{"create", requestNamespace, "namespacerequests", true},
+		{"create", requestNamespace, "resourcegrouprequests", true},
+		{"create", requestNamespace, "keyvaultrequests", true},
+		{"create", requestNamespace, "storageaccountrequests", true},
+		{"get", requestNamespace, "keyvaultrequests", true},
+		{"delete", requestNamespace, "keyvaultrequests", false},
+		{"update", requestNamespace, "namespacerequests", false},
+		{"create", requestNamespace, "teamonboardingrequests", false},
+		{"create", requestNamespace, "storageaccountterraformrequests", false},
+		{"create", "default", "namespacerequests", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.verb+"/"+tc.namespace+"/"+tc.resource, func(t *testing.T) {
+			sar := &authorizationv1.SubjectAccessReview{
+				Spec: authorizationv1.SubjectAccessReviewSpec{
+					User: watcher,
+					ResourceAttributes: &authorizationv1.ResourceAttributes{
+						Namespace: tc.namespace, Verb: tc.verb,
+						Group: "marketplace.kratix.io", Resource: tc.resource,
+					},
+				},
+			}
+			res, err := clientset.AuthorizationV1().SubjectAccessReviews().Create(context.Background(), sar, metav1.CreateOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if res.Status.Allowed != tc.allowed {
+				t.Fatalf("%s %s in %s: allowed=%v, want %v", tc.verb, tc.resource, tc.namespace, res.Status.Allowed, tc.allowed)
+			}
+		})
+	}
+}

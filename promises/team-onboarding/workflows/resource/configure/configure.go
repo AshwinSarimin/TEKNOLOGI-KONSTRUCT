@@ -50,6 +50,9 @@ func runConfigure() {
 	if req.Metadata.UID == "" {
 		log.Fatal("request metadata.uid is required for approval binding")
 	}
+	if err := validateResources(req); err != nil {
+		log.Fatalf("invalid resources: %v", err)
+	}
 	teamYAML := renderTeamEntity(req)
 
 	// Kratix re-runs this configure workflow for every existing resource whenever
@@ -114,6 +117,8 @@ func renderTeamEntity(req Request) string {
 	fmt.Fprintf(&b, "    teknologi.io/onboarding-namespace: %q\n", fmt.Sprint(req.Spec.Resources.Namespace))
 	fmt.Fprintf(&b, "    teknologi.io/onboarding-keyvault: %q\n", fmt.Sprint(req.Spec.Resources.KeyVault))
 	fmt.Fprintf(&b, "    teknologi.io/onboarding-storage-account: %q\n", fmt.Sprint(req.Spec.Resources.StorageAccount))
+	fmt.Fprintf(&b, "    teknologi.io/onboarding-resource-group: %q\n", fmt.Sprint(req.Spec.Resources.ResourceGroup))
+	fmt.Fprintf(&b, "    teknologi.io/onboarding-existing-resource-group: %q\n", req.Spec.Resources.ExistingResourceGroup)
 	fmt.Fprintf(&b, "spec:\n")
 	fmt.Fprintf(&b, "  type: team\n")
 	fmt.Fprintf(&b, "  profile:\n")
@@ -159,9 +164,13 @@ func renderPRBody(req Request) string {
 	fmt.Fprintf(&b, "Azure location: `%s`\n\n", req.Spec.Location)
 	fmt.Fprintf(&b, "| Resource | Requested |\n|---|---|\n")
 	fmt.Fprintf(&b, "| Kubernetes Namespace | %s |\n", checkmark(req.Spec.Resources.Namespace))
+	fmt.Fprintf(&b, "| Azure resource group (new) | %s |\n", checkmark(req.Spec.Resources.ResourceGroup))
+	if rg := req.Spec.Resources.ExistingResourceGroup; rg != "" {
+		fmt.Fprintf(&b, "| Existing resource group | `%s` |\n", rg)
+	}
 	fmt.Fprintf(&b, "| Azure KeyVault | %s |\n", checkmark(req.Spec.Resources.KeyVault))
 	fmt.Fprintf(&b, "| Azure Storage Account | %s |\n", checkmark(req.Spec.Resources.StorageAccount))
-	fmt.Fprintf(&b, "\n**Merging this PR approves resource provisioning.** A `pr-watcher` pipeline stage is polling for the merge — once merged, the resources above will be provisioned automatically.\n")
+	fmt.Fprintf(&b, "\n**Merging this PR approves resource provisioning.** A `pr-watcher` pipeline stage is polling for the merge — once merged, a request for each resource above is created for its own Promise and provisioned automatically.\n")
 	return b.String()
 }
 
@@ -178,14 +187,12 @@ func writeConfigureStatus(req Request, prURL string) {
 
 func writeNotify(req Request) {
 	notify := map[string]string{
-		// Points stage 2 at the XResourceGroup, not one of the three optional
-		// resources (namespace/keyvault/storageAccount) — XResourceGroup is the
-		// only one writeXROutputs always creates regardless of which toggles are
-		// set, so it's the one thing "TeamOnboarding is live" can always mean.
-		"resourceName":       resourceGroupName(req.Spec.AppName, req.Spec.Environment),
+		// Stage 2 waits for the team's XNamespace: the namespace is the one
+		// resource every team gets, so it is what "TeamOnboarding is live" means.
+		"resourceName":       fmt.Sprintf("%s-%s", req.Spec.AppName, req.Spec.Environment),
 		"resourceType":       "TeamOnboarding",
 		"requesterNamespace": req.Metadata.Namespace,
-		"xrPlural":           "xresourcegroups",
+		"xrPlural":           "xnamespaces",
 	}
 	data, _ := json.MarshalIndent(notify, "", "  ")
 	if err := ioutil.WriteFile("/kratix/metadata/notify.json", data, 0644); err != nil {

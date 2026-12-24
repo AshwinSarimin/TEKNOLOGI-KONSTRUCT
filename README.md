@@ -808,13 +808,24 @@ delete a request):
 A `ResourceGroupRequest` (`promises/resource-group/example-request.yaml`) creates the Azure
 resource group `teknologi-eur1-{environment}-{name}-rg` through Crossplane. Only the platform
 business unit can request it directly. The Promise also installs the `XResourceGroup`
-definition, so it must be installed before Team onboarding provisions anything.
+definition.
 
 Key Vault and Storage Account requests take `resourceGroupName` (the full Azure name) and an
 optional `createResourceGroup: true`. With it, the pipeline also creates the `ResourceGroupRequest`
 for that group (with the owner and business unit of the request), so Product and Research get a
 new group without being allowed to request one. Without it, the group must exist. The group is
 shared and is not deleted with the Key Vault or Storage Account.
+
+A `TeamOnboardingRequest` composes the other Promises. `resources.namespace` is always true.
+`resources.resourceGroup: true` makes a new group `teknologi-eur1-{environment}-{appName}-rg`;
+`resources.existingResourceGroup` names an existing one (not both). `keyvault` and `storageAccount`
+need one of the two and share it. The approval PR covers everything: when it is merged, the
+pr-watcher creates a `NamespaceRequest` (`{appName}-{environment}-ns`), a `ResourceGroupRequest`
+(`{appName}-{environment}-rg`, only for a new group), a `KeyVaultRequest` (`-kv`) and a
+`StorageAccountRequest` (`-sa`) in `kratix-workloads`, owned by the onboarding request
+(deleting it deletes them). They appear under `status.children`. The Namespace, ResourceGroup,
+KeyVault and StorageAccount Promises must be installed. See
+`promises/team-onboarding/example-request.yaml`.
 
 A request created or changed with an Entra identity (Headlamp, kubectl) must
 carry, checked by the ValidatingAdmissionPolicy `konstruct-request-admission`:
