@@ -52,6 +52,7 @@ rules:
   resources:
   - keyvaultrequests
   - namespacerequests
+  - resourcegrouprequests
   - storageaccountrequests
   - storageaccountterraformrequests
   - teamonboardingrequests

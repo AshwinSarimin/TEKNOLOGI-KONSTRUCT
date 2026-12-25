@@ -110,73 +110,9 @@ spec:
   - matchLabels:
       kratix.destination: "true"
 
-  dependencies:
-  # XResourceGroup lets the compound pipeline create a per-team Azure Resource Group
-  # directly via /kratix/output, rather than requiring a separate Azure ResourceGroup Promise.
-  - apiVersion: apiextensions.crossplane.io/v1
-    kind: CompositeResourceDefinition
-    metadata:
-      name: xresourcegroups.platform.teknologi.io
-      annotations:
-        argocd.argoproj.io/sync-wave: "0"
-    spec:
-      group: platform.teknologi.io
-      names:
-        kind: XResourceGroup
-        plural: xresourcegroups
-      versions:
-      - name: v1alpha1
-        served: true
-        referenceable: true
-        schema:
-          openAPIV3Schema:
-            type: object
-            properties:
-              spec:
-                type: object
-                properties:
-                  location:
-                    type: string
-                    default: westeurope
-  - apiVersion: apiextensions.crossplane.io/v1
-    kind: Composition
-    metadata:
-      name: xresourcegroup-azure
-      annotations:
-        argocd.argoproj.io/sync-wave: "0"
-      labels:
-        provider: azure
-    spec:
-      compositeTypeRef:
-        apiVersion: platform.teknologi.io/v1alpha1
-        kind: XResourceGroup
-      mode: Pipeline
-      pipeline:
-      - step: patch-and-transform
-        functionRef:
-          name: function-patch-and-transform
-        input:
-          apiVersion: pt.fn.crossplane.io/v1beta1
-          kind: Resources
-          resources:
-          - name: resource-group
-            base:
-              apiVersion: azure.upbound.io/v1beta1
-              kind: ResourceGroup
-              spec:
-                providerConfigRef:
-                  name: azure-provider
-            patches:
-            - type: FromCompositeFieldPath
-              fromFieldPath: spec.location
-              toFieldPath: spec.forProvider.location
-              policy:
-                fromFieldPath: Optional
-            # XR metadata.name becomes the Azure resource group name via external-name.
-            - type: FromCompositeFieldPath
-              fromFieldPath: metadata.name
-              toFieldPath: metadata.annotations[crossplane.io/external-name]
-
+  # The XResourceGroup XRD and Composition are delivered by the resource-group
+  # Promise (it must be installed: this Promise still writes XResourceGroup
+  # manifests until it composes requests instead).
   workflows:
     resource:
       configure:

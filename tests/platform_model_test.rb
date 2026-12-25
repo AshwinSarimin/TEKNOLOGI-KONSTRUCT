@@ -61,6 +61,16 @@ class PlatformModelTest < Minitest::Test
     end
   end
 
+  def test_every_promise_of_the_model_exists_with_the_request_kind_of_the_model
+    PROMISES.each do |name, promise|
+      manifest = YAML.load_file("promises/#{name}/promise.yaml")
+      assert_equal name, manifest.dig('metadata', 'name')
+      assert_equal promise['resource'], manifest.dig('spec', 'api', 'spec', 'names', 'plural'), "#{name}: request kind plural"
+    end
+    listed = YAML.load_file('appsets/hub/kratix-promises.yaml').dig('spec', 'generators', 0, 'matrix', 'generators', 1, 'list', 'elements').map { |e| e['promise'] }
+    assert_equal PROMISES.keys.sort, listed.sort, 'appsets/hub/kratix-promises.yaml lists different Promises than the model'
+  end
+
   def test_business_unit_groups_configmap_has_every_unit
     cm = YAML.load_file('tenants/platform/kratix/base/configs/workload/business-unit-groups.yaml')
     expected = UNITS.map { |key, unit| [key, "oidc:#{unit['groupObjectId']}"] }.to_h

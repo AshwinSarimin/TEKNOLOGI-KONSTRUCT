@@ -48,3 +48,8 @@ promises:
   team-onboarding:
     resource: teamonboardingrequests
     requesters: [platform, product]
+  # Platform only: Product and Research get a new group through their own Key
+  # Vault, Storage Account or onboarding request (a pipeline creates it).
+  resource-group:
+    resource: resourcegrouprequests
+    requesters: [platform]
