@@ -37,7 +37,12 @@ describe('teamOnboardingForm', () => {
 
   it('sets spec.businessUnit to the business unit chosen on the page', () => {
     const spec = teamOnboardingForm.toSpec(
-      { ...valid, teamMembers: 'user:default/a, user:default/b,,', keyvault: true },
+      {
+        ...valid,
+        teamMembers: 'user:default/a, user:default/b,,',
+        keyvault: true,
+        resourceGroupMode: 'new',
+      },
       { businessUnit: 'commerce' }
     );
     expect(spec).toEqual({
@@ -50,7 +55,13 @@ describe('teamOnboardingForm', () => {
       teamMembers: ['user:default/a', 'user:default/b'],
       environment: 'dev',
       location: 'westeurope',
-      resources: { namespace: true, keyvault: true, storageAccount: false },
+      resources: {
+        namespace: true,
+        resourceGroup: true,
+        existingResourceGroup: '',
+        keyvault: true,
+        storageAccount: false,
+      },
     });
   });
 
@@ -58,9 +69,62 @@ describe('teamOnboardingForm', () => {
     expect(teamOnboardingForm.initialValues).toMatchObject({
       environment: 'dev',
       location: 'westeurope',
-      namespace: true,
+      resourceGroupMode: 'none',
       keyvault: false,
       storageAccount: false,
+    });
+  });
+
+  describe('resources', () => {
+    it('always asks for the namespace and no group by default', () => {
+      expect(teamOnboardingForm.toSpec(valid, { businessUnit: 'product' }).resources).toEqual({
+        namespace: true,
+        resourceGroup: false,
+        existingResourceGroup: '',
+        keyvault: false,
+        storageAccount: false,
+      });
+    });
+
+    it.each(['keyvault', 'storageAccount'])('needs a resource group for %s', field => {
+      expect(
+        teamOnboardingForm.validate({ ...valid, [field]: true, resourceGroupMode: 'none' })
+      ).toHaveProperty('resourceGroupMode');
+      expect(
+        teamOnboardingForm.validate({ ...valid, [field]: true, resourceGroupMode: 'new' })
+      ).toEqual({});
+    });
+
+    it('allows a group without a key vault or storage account', () => {
+      expect(teamOnboardingForm.validate({ ...valid, resourceGroupMode: 'new' })).toEqual({});
+    });
+
+    it('takes an existing group, shared by both, and does not create one', () => {
+      const values = {
+        ...valid,
+        keyvault: true,
+        storageAccount: true,
+        resourceGroupMode: 'existing',
+        existingResourceGroup: 'teknologi-eur1-dev-platform-rg',
+      };
+      expect(teamOnboardingForm.validate(values)).toEqual({});
+      expect(teamOnboardingForm.toSpec(values, { businessUnit: 'product' }).resources).toEqual({
+        namespace: true,
+        resourceGroup: false,
+        existingResourceGroup: 'teknologi-eur1-dev-platform-rg',
+        keyvault: true,
+        storageAccount: true,
+      });
+    });
+
+    it('rejects an existing group with a bad name', () => {
+      expect(
+        teamOnboardingForm.validate({
+          ...valid,
+          resourceGroupMode: 'existing',
+          existingResourceGroup: 'my-group',
+        })
+      ).toHaveProperty('existingResourceGroup');
     });
   });
 });

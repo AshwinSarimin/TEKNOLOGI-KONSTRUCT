@@ -1,6 +1,7 @@
 import type { FormModules } from '../kratix/form/types';
 import { keyVaultForm, storageAccountForm, storageAccountTerraformForm } from './azureForms';
 import { namespaceForm } from './namespace/NamespaceForm';
+import { resourceGroupForm } from './resource-group/ResourceGroupForm';
 import { teamOnboardingForm } from './team-onboarding/TeamOnboardingForm';
 
 /**
@@ -10,6 +11,7 @@ import { teamOnboardingForm } from './team-onboarding/TeamOnboardingForm';
 export const formModules: FormModules = Object.fromEntries(
   [
     namespaceForm,
+    resourceGroupForm,
     teamOnboardingForm,
     keyVaultForm,
     storageAccountForm,

@@ -150,11 +150,22 @@ spec:
         which resources will be provisioned.
 
       properties:
-        requestNamespace:
+        namespaceInfo:
           title: Kubernetes Namespace
-          type: boolean
-          description: A dedicated Kubernetes namespace on the workload cluster — isolated compute for your team's workloads
-          default: true
+          type: string
+          description: Every team gets a dedicated Kubernetes namespace `{team}-{environment}` on the workload cluster. It is not optional.
+          readOnly: true
+          default: Included
+        resourceGroupMode:
+          title: Azure resource group
+          type: string
+          description: A Key Vault or Storage Account needs a resource group, shared by both. Choose none only if you request neither.
+          default: none
+          enum: [none, new, existing]
+          enumNames:
+            - None
+            - Create a new resource group (teknologi-eur1-{environment}-{team}-rg)
+            - Use an existing resource group
         requestKeyVault:
           title: Azure KeyVault
           type: boolean
@@ -165,6 +176,24 @@ spec:
           type: boolean
           description: Blob and file storage in Azure — use this for artefact storage, data pipelines or log archiving
           default: false
+      dependencies:
+        resourceGroupMode:
+          oneOf:
+            - properties:
+                resourceGroupMode:
+                  const: none
+            - properties:
+                resourceGroupMode:
+                  const: new
+            - properties:
+                resourceGroupMode:
+                  const: existing
+                existingResourceGroup:
+                  title: Existing resource group
+                  type: string
+                  description: Full name, for example `teknologi-eur1-dev-platform-rg`.
+                  pattern: '^teknologi-eur1-(dev|tst|acc|prd)-[a-z][a-z0-9]*(-[a-z0-9]+)*-rg$'
+              required: [existingResourceGroup]
 
     # ── Step 6: Request resource provisioning ────────────────────────────────
     - title: Request resource provisioning
@@ -265,7 +294,8 @@ spec:
         |------|-----|
         | Kratix opens **one PR** in `TEKNOLOGI-KONSTRUCT-STATE` — registers the team in the SSoT and requests approval for the resources below | **Automatic** |
         | A Platform reviewer approves and merges the PR | **Platform team** |
-        | Kubernetes namespace provisioned on workload cluster (if requested) | **Automatic, after merge** |
+        | Kubernetes namespace provisioned on workload cluster | **Automatic, after merge** |
+        | Azure resource group created (if you chose a new one) | **Automatic, after merge** |
         | Azure KeyVault provisioned (if requested) | **Automatic, after merge** |
         | Azure Storage Account provisioned (if requested) | **Automatic, after merge** |
         | Slack notification sent at each stage | **Automatic** |
@@ -308,6 +338,8 @@ spec:
             environment: ${{ parameters.environment }}
             location: ${{ parameters.storageRegion }}
             resources:
-              namespace: ${{ parameters.requestNamespace }}
+              namespace: true
+              resourceGroup: ${{ parameters.resourceGroupMode == 'new' }}
+              existingResourceGroup: ${{ parameters.existingResourceGroup if parameters.resourceGroupMode == 'existing' else '' }}
               keyvault: ${{ parameters.requestKeyVault == true }}
               storageAccount: ${{ parameters.requestStorage == true }}

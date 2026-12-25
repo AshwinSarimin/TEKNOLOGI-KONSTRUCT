@@ -18,6 +18,18 @@ vi.mock('./requests', async importOriginal => ({
 // The Crd module is loaded by ./requests; the page only needs its pure functions.
 vi.mock('@kinvolk/headlamp-plugin/lib/Crd', () => ({ makeCustomResourceClass: vi.fn() }));
 
+// null: the user may create every kind; otherwise only the kinds named here (group/kind).
+let allowedKeys: string[] | null = null;
+vi.mock('./useAllowedKinds', () => ({
+  kindKey: (kind: { group: string; kind: string }) => `${kind.group}/${kind.kind}`,
+  useAllowedKinds: (kinds: { group: string; kind: string }[]) =>
+    new Set(
+      kinds
+        .map(k => `${k.group}/${k.kind}`)
+        .filter(key => allowedKeys === null || allowedKeys.includes(key))
+    ),
+}));
+
 let identity: UserBusinessUnits;
 vi.mock('./useBusinessUnits', () => ({
   useUserBusinessUnits: () => identity,
@@ -93,8 +105,32 @@ async function openDatabaseForm() {
 describe('RequestPage', () => {
   beforeEach(() => {
     promises = [promise('database', 'Database', 'databases')];
+    allowedKeys = null;
     submitRequest.mockReset();
     submitRequest.mockResolvedValue(undefined);
+  });
+
+  describe('the Promise list', () => {
+    it('lists only the kinds the user may create', async () => {
+      identity = withUnits(['sales']);
+      promises = [
+        promise('database', 'Database', 'databases'),
+        promise('queue', 'Queue', 'queues'),
+      ];
+      allowedKeys = ['marketplace.example.com/Database'];
+      render(<RequestPage config={config} formModules={formModules} />);
+
+      expect(screen.getByRole('button', { name: /Database/ })).toBeInTheDocument();
+      expect(screen.queryByText(/Queue/)).not.toBeInTheDocument();
+    });
+
+    it('says so when the user may create none of them', async () => {
+      identity = withUnits(['sales']);
+      allowedKeys = [];
+      render(<RequestPage config={config} formModules={formModules} />);
+
+      expect(screen.getByText(/may not request any of the installed Promises/)).toBeInTheDocument();
+    });
   });
 
   describe('business unit choice', () => {
