@@ -1,0 +1,39 @@
+name: Test platform model
+
+# Fails when a file rendered from platform-model/model.yaml differs from the
+# model, or when a file that is not generated (enums, labels, catalog groups,
+# plugin config) disagrees with it. No secrets, no environment.
+on:
+  pull_request:
+    paths:
+      - 'platform-model/**'
+      - 'scripts/render-model.rb'
+      - 'promises/*/rbac.yaml'
+      - 'promises/team-onboarding/promise.yaml'
+      - 'tenants/platform/kratix/base/configs/workload/business-unit-groups.yaml'
+      - 'tenants/platform/headlamp/base/configs/rbac.yaml'
+      - 'tenants/platform/backstage/base/helm-values.yaml'
+      - 'backstage/templates/**'
+      - 'backstage/catalog/**'
+      - 'backstage/app/packages/backend/src/accessLevels.generated.ts'
+      - 'headlamp/plugins/kratix-console/src/platform.config.ts'
+      - 'tests/*.rb'
+      - '.github/workflows/test-platform-model.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Platform model (Ruby)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rendered files match the model
+        run: ruby scripts/render-model.rb --check
+
+      - name: Model and consistency tests
+        run: |
+          ruby tests/platform_model_test.rb
+          ruby tests/backstage_permissions_test.rb

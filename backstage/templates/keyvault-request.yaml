@@ -11,11 +11,11 @@ metadata:
     - kratix
     # Gated by the platform permission policy — only Product and Research members (and Platform)
     # can execute this template (see backend/src/permissionPolicy.ts)
-    - features-only
+    - keyvault
   # The label hides the entity from catalog/Create lists for non-members;
   # the tag above additionally blocks scaffolder parameter/step access.
   labels:
-    teknologi.io/access: features-only
+    teknologi.io/access: keyvault
 spec:
   owner: group:platform
   type: resource
@@ -23,7 +23,7 @@ spec:
   parameters:
     - title: KeyVault details
       backstage:permissions:
-        tags: [features-only]
+        tags: [keyvault]
       description: |
         The vault is created as `kv-{appName}-{environment}` inside your team's
         resource group `teknologi-eur1-{environment}-{appName}-rg` (created during
@@ -59,7 +59,7 @@ spec:
     - id: request-keyvault
       name: Submit KeyVault request
       backstage:permissions:
-        tags: [features-only]
+        tags: [keyvault]
       action: kratix:apply
       input:
         manifest:

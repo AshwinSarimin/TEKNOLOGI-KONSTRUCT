@@ -1,0 +1,50 @@
+# The platform model: the single source of truth for business units and for who
+# may request which Promise. `ruby scripts/render-model.rb` renders from this
+# file the Kubernetes RBAC, the business-unit-groups ConfigMap, the Headlamp
+# RBAC and the Backstage access map. CI fails when a rendered file differs
+# (`ruby scripts/render-model.rb --check`). See platform-model/README.md.
+#
+# businessUnits.<key>
+#   key            the label value of teknologi.io/business-unit and the name of
+#                  the Backstage Group entity
+#   groupName      the Entra group (documentation; created by hand in Entra)
+#   groupObjectId  the object ID of that group; the API server names it
+#                  "oidc:<id>" (scripts/k3d-up.sh)
+#   admin          true: cluster-admin on the hub and may use any business unit
+#
+# promises.<name>
+#   resource       the plural of the request kind (marketplace.kratix.io)
+#   requesters     the business units that may create requests of this kind
+#   pipeline       optional: the Kratix pipeline service account of this Promise
+#                  and the request kinds it may create in kratix-workloads
+businessUnits:
+  platform:
+    displayName: Platform
+    groupName: konstruct-platform
+    groupObjectId: f9863138-c260-46b4-bd2e-6f1525df9b15
+    admin: true
+  product:
+    displayName: Product
+    groupName: konstruct-product
+    groupObjectId: 3d9e6a13-c479-4d12-8f85-38b1ccb8236b
+  research:
+    displayName: Research
+    groupName: konstruct-research
+    groupObjectId: ee30e4b0-08d2-4327-9ad2-f16d7fda862e
+
+promises:
+  namespace:
+    resource: namespacerequests
+    requesters: [platform, product, research]
+  keyvault:
+    resource: keyvaultrequests
+    requesters: [platform, product, research]
+  storage-account:
+    resource: storageaccountrequests
+    requesters: [platform, product]
+  storage-account-terraform:
+    resource: storageaccountterraformrequests
+    requesters: [platform]
+  team-onboarding:
+    resource: teamonboardingrequests
+    requesters: [platform, product]

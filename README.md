@@ -791,7 +791,9 @@ Members of the `konstruct-*` groups can view Promises and the requests in
 `kratix-workloads`. Members of `konstruct-platform` are cluster-admin on
 the hub.
 
-Who can request which Promise (`promises/<name>/rbac.yaml`; no group can
+Who can request which Promise (`platform-model/model.yaml` is the source; `ruby scripts/render-model.rb`
+renders `promises/<name>/rbac.yaml`, the `business-unit-groups` ConfigMap, the Headlamp RBAC and the
+Backstage access map, and CI fails when a rendered file differs; no group can
 delete a request):
 
 | Promise | Groups |

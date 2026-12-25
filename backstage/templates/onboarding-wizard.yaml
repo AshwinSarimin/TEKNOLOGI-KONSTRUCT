@@ -12,9 +12,9 @@ metadata:
     # Gated by the platform permission policy: Platform and Product members
     # only (see backend/src/permissionPolicy.ts). The label hides the template,
     # the tag blocks scaffolder access.
-    - product-platform
+    - team-onboarding
   labels:
-    teknologi.io/access: product-platform
+    teknologi.io/access: team-onboarding
 spec:
   owner: group:platform
   type: onboarding
@@ -24,7 +24,7 @@ spec:
     # ── Step 1: Introduction ─────────────────────────────────────────────────
     - title: Welcome
       backstage:permissions:
-        tags: [product-platform]
+        tags: [team-onboarding]
       description: |
         ## Get your team up and running
 
@@ -42,7 +42,7 @@ spec:
     # ── Step 2: Team information ─────────────────────────────────────────────
     - title: Tell us about your team
       backstage:permissions:
-        tags: [product-platform]
+        tags: [team-onboarding]
       description: |
         This information will be used to create a team definition in the SSoT
         and open a pull request.
@@ -112,7 +112,7 @@ spec:
     # ── Step 3: Create PR ────────────────────────────────────────────────────
     - title: Ready to create your team definition
       backstage:permissions:
-        tags: [product-platform]
+        tags: [team-onboarding]
       description: |
         When you submit this wizard, Kratix will generate a team YAML file and
         open a pull request in the `TEKNOLOGI-KONSTRUCT-STATE` repository.
@@ -126,7 +126,7 @@ spec:
     # ── Step 4: Get PR approved ──────────────────────────────────────────────
     - title: Get your PR approved
       backstage:permissions:
-        tags: [product-platform]
+        tags: [team-onboarding]
       description: |
         Once submitted, Kratix opens a pull request in `TEKNOLOGI-KONSTRUCT-STATE`
         — share it with **John Doe** (owner of foundation) for approval.
@@ -144,7 +144,7 @@ spec:
     # ── Step 5: Capabilities ─────────────────────────────────────────────────
     - title: What does your team need?
       backstage:permissions:
-        tags: [product-platform]
+        tags: [team-onboarding]
       description: |
         Select the capabilities your team requires. These options determine
         which resources will be provisioned.
@@ -169,7 +169,7 @@ spec:
     # ── Step 6: Request resource provisioning ────────────────────────────────
     - title: Request resource provisioning
       backstage:permissions:
-        tags: [product-platform]
+        tags: [team-onboarding]
       description: |
         Review the resource details below and click **Request** to submit your
         provisioning requests to the platform.
@@ -214,7 +214,7 @@ spec:
     # ── Step 7: Set up Slack for your team ───────────────────────────────────
     - title: Set up Slack for your team
       backstage:permissions:
-        tags: [product-platform]
+        tags: [team-onboarding]
       description: |
         ## Set up Slack for your team
 
@@ -250,7 +250,7 @@ spec:
     # ── Step 8: Summary ──────────────────────────────────────────────────────
     - title: Onboarding summary
       backstage:permissions:
-        tags: [product-platform]
+        tags: [team-onboarding]
       description: |
         Here is a complete overview of your team onboarding for
         **${{ parameters.displayName }}** (`${{ parameters.teamName }}`).
@@ -282,7 +282,7 @@ spec:
     # workflows/resource/configure/{configure,watcher}.go.
     - id: request-onboarding
       backstage:permissions:
-        tags: [product-platform]
+        tags: [team-onboarding]
       name: Submit onboarding request
       action: kratix:apply
       input:
