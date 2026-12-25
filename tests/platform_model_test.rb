@@ -71,6 +71,24 @@ class PlatformModelTest < Minitest::Test
     assert_equal PROMISES.keys.sort, listed.sort, 'appsets/hub/kratix-promises.yaml lists different Promises than the model'
   end
 
+  # Kratix names the service account of a pipeline <promise>-resource-<workflow>-<pipeline name>.
+  def test_pipeline_service_accounts_of_the_model_are_the_ones_kratix_derives
+    PROMISES.each do |name, promise|
+      next unless promise['pipeline']
+
+      manifest = YAML.load_file("promises/#{name}/promise.yaml")
+      derived = manifest.dig('spec', 'workflows', 'resource', 'configure').map { |p| "#{name}-resource-configure-#{p.dig('metadata', 'name')}" }
+      assert_includes derived, promise['pipeline']['serviceAccount'], "#{name}: pipeline.serviceAccount does not match a pipeline of promise.yaml"
+    end
+  end
+
+  def test_the_resource_group_helper_is_identical_in_the_pipelines_that_use_it
+    kinds = PROMISES.select { |_, p| (p['pipeline'] || {}).fetch('creates', []).include?('resourcegrouprequests') }.keys
+    refute_empty kinds
+    files = kinds.map { |k| File.read("promises/#{k}/workflows/resource/configure/resourcegroup.go") }
+    assert_equal 1, files.uniq.size, "resourcegroup.go differs between #{kinds.join(' and ')}"
+  end
+
   def test_business_unit_groups_configmap_has_every_unit
     cm = YAML.load_file('tenants/platform/kratix/base/configs/workload/business-unit-groups.yaml')
     expected = UNITS.map { |key, unit| [key, "oidc:#{unit['groupObjectId']}"] }.to_h

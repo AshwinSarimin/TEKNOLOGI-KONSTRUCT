@@ -9,3 +9,7 @@ spec:
   environment: dev
   location: westeurope
   resourceGroupName: teknologi-eur1-prd-platform-rg
+  # true: the pipeline also creates this resource group (a ResourceGroupRequest named
+  # platform-dev-rg). The name must be teknologi-eur1-{environment}-{name}-rg and the
+  # environment must match. false (default): the group must exist already.
+  createResourceGroup: false
