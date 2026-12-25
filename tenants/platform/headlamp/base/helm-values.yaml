@@ -32,7 +32,7 @@ imagePullSecrets:
 # its tag (the commit SHA) here; never :latest.
 initContainers:
 - name: kratix-console-plugin
-  image: teknologieur1acr.azurecr.io/headlamp-plugin-kratix-console:ce268c7f98c4f4b38a333ef65687c67c135f5a8d
+  image: teknologieur1acr.azurecr.io/headlamp-plugin-kratix-console:2261e7206e8e329ec0d960a0eae21e34f2adc1fe
   imagePullPolicy: IfNotPresent
   command: [sh, -c, "cp -R /plugins/kratix-console /headlamp/plugins/"]
   volumeMounts:
