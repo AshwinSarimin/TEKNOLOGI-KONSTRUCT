@@ -83,7 +83,9 @@ class PlatformModelTest < Minitest::Test
   end
 
   def test_the_resource_group_helper_is_identical_in_the_pipelines_that_use_it
-    kinds = PROMISES.select { |_, p| (p['pipeline'] || {}).fetch('creates', []).include?('resourcegrouprequests') }.keys
+    # Promises whose pipeline only creates the ResourceGroupRequest use the shared helper;
+    # the composer (team-onboarding) has its own children.go.
+    kinds = PROMISES.select { |_, p| (p['pipeline'] || {}).fetch('creates', []) == ['resourcegrouprequests'] }.keys
     refute_empty kinds
     files = kinds.map { |k| File.read("promises/#{k}/workflows/resource/configure/resourcegroup.go") }
     assert_equal 1, files.uniq.size, "resourcegroup.go differs between #{kinds.join(' and ')}"

@@ -5,11 +5,8 @@ import (
 	"fmt"
 	"io/ioutil"
 	"log"
-	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
-	"strings"
 	"time"
 
 	"gopkg.in/yaml.v2"
@@ -73,9 +70,16 @@ func runWatcher() {
 	}
 	if approved, ok := approvedFromMain(req, existing); exists && ok {
 		log.Printf("Team file %s is on %s with matching content — provisioning resources", teamFilePath, baseBranch)
-		if err := writeXROutputs(approved); err != nil {
-			log.Fatalf("write XR outputs: %v", err)
+		children, err := createChildren(context.Background(), approved, inClusterCreate)
+		if err != nil {
+			// Kratix runs the watcher again; created children are not an error then.
+			writeWorkflowControl(workflowControl{
+				RetryAfter: shortRetryInterval.String(),
+				Message:    fmt.Sprintf("creating the requests of the team failed: %v", err),
+			})
+			return
 		}
+		approved.Status.Children = children
 		// Matching main content also covers identical retries after the PR merge.
 		// The file does not carry the merger identity: look up this request's
 		// approval PR (best effort) so the record says who merged it, and fall
@@ -159,7 +163,7 @@ func approvedFromMain(req Request, content string) (Request, bool) {
 		return Request{}, false
 	}
 	a := team.Metadata.Annotations
-	for _, key := range []string{"onboarding-request-uid", "onboarding-environment", "onboarding-location", "onboarding-namespace", "onboarding-keyvault", "onboarding-storage-account"} {
+	for _, key := range []string{"onboarding-request-uid", "onboarding-environment", "onboarding-location", "onboarding-namespace", "onboarding-keyvault", "onboarding-storage-account", "onboarding-resource-group", "onboarding-existing-resource-group"} {
 		if _, ok := a["teknologi.io/"+key]; !ok {
 			return Request{}, false
 		}
@@ -167,7 +171,8 @@ func approvedFromMain(req Request, content string) (Request, bool) {
 	ns, e1 := strconv.ParseBool(a["teknologi.io/onboarding-namespace"])
 	kv, e2 := strconv.ParseBool(a["teknologi.io/onboarding-keyvault"])
 	sa, e3 := strconv.ParseBool(a["teknologi.io/onboarding-storage-account"])
-	if e1 != nil || e2 != nil || e3 != nil {
+	rg, e4 := strconv.ParseBool(a["teknologi.io/onboarding-resource-group"])
+	if e1 != nil || e2 != nil || e3 != nil || e4 != nil {
 		return Request{}, false
 	}
 	approved := Request{}
@@ -178,7 +183,8 @@ func approvedFromMain(req Request, content string) (Request, bool) {
 	approved.Spec.DisplayName = team.Spec.Profile.DisplayName
 	approved.Spec.Environment = a["teknologi.io/onboarding-environment"]
 	approved.Spec.Location = a["teknologi.io/onboarding-location"]
-	approved.Spec.Resources = Resources{Namespace: ns, KeyVault: kv, StorageAccount: sa}
+	approved.Spec.Resources = Resources{Namespace: ns, KeyVault: kv, StorageAccount: sa,
+		ResourceGroup: rg, ExistingResourceGroup: a["teknologi.io/onboarding-existing-resource-group"]}
 	return approved, true
 }
 
@@ -201,207 +207,6 @@ func writeWorkflowControl(wc workflowControl) {
 	if err := ioutil.WriteFile(filepath.Join(metadataDir, "workflow-control.yaml"), data, 0644); err != nil {
 		log.Fatalf("write workflow-control.yaml: %v", err)
 	}
-}
-
-// writeXROutputs writes Crossplane XR manifests to /kratix/output. The Kratix work-writer
-// pushes these to the ORCHESTRATION repo, and ArgoCD deploys them to the workload cluster
-// where Crossplane provisions the actual Azure resources. Azure name resolution
-// reads hub reservations through the in-cluster Kubernetes API first.
-func writeXROutputs(req Request) error {
-	var vaultName, saName string
-	var err error
-	if req.Spec.Resources.KeyVault {
-		vaultName, err = resolveVaultName(context.Background(), req.Spec.AppName, req.Spec.Environment, req.Metadata.UID, inClusterClaimGet)
-		if err != nil {
-			return fmt.Errorf("resolve Key Vault name: %w", err)
-		}
-	}
-	if req.Spec.Resources.StorageAccount {
-		saName, err = resolveStorageName(context.Background(), req.Spec.AppName, req.Spec.Environment, req.Metadata.UID, inClusterClaimGet)
-		if err != nil {
-			return fmt.Errorf("resolve Storage Account name: %w", err)
-		}
-	}
-	if err := os.MkdirAll("/kratix/output", 0755); err != nil {
-		return fmt.Errorf("mkdir /kratix/output: %w", err)
-	}
-
-	rgName := resourceGroupName(req.Spec.AppName, req.Spec.Environment)
-	log.Printf("Derived resource group name: %s", rgName)
-
-	// XResourceGroup — sync-wave 1 so it's created before the resources that reference it.
-	if err := writeYAML("/kratix/output/xresourcegroup.yaml", buildXResourceGroup(req, rgName)); err != nil {
-		return err
-	}
-	log.Printf("Wrote XResourceGroup %s", rgName)
-
-	// XNamespace — Kubernetes namespace on the workload cluster (no Azure RG dependency).
-	if req.Spec.Resources.Namespace {
-		if err := writeYAML("/kratix/output/xnamespace.yaml", buildXNamespace(req)); err != nil {
-			return err
-		}
-		if err := writeYAML("/kratix/output/networkpolicy.yaml", buildPrivateNetworkPolicy(req)); err != nil {
-			return err
-		}
-		log.Printf("Wrote XNamespace %s-%s", req.Spec.AppName, req.Spec.Environment)
-	}
-
-	// XKeyVault — Azure KeyVault in the team's resource group.
-	if req.Spec.Resources.KeyVault {
-		tenantID := requireEnv("AZURE_TENANT_ID")
-		if err := writeYAML("/kratix/output/xkeyvault.yaml", buildXKeyVault(req, rgName, tenantID, vaultName)); err != nil {
-			return err
-		}
-		log.Printf("Wrote XKeyVault kv-%s-%s (Azure name: %s)", req.Spec.AppName, req.Spec.Environment, vaultName)
-	}
-
-	// XStorageAccount — Azure Storage Account in the team's resource group.
-	if req.Spec.Resources.StorageAccount {
-		if err := writeYAML("/kratix/output/xstorageaccount.yaml", buildXStorageAccount(req, rgName, saName)); err != nil {
-			return err
-		}
-		log.Printf("Wrote XStorageAccount sa-%s-%s (Azure name: %s)", req.Spec.AppName, req.Spec.Environment, saName)
-	}
-
-	return nil
-}
-
-// resourceGroupName computes the per-team Azure resource group name.
-// Pattern: teknologi-eur1-{env}-{appName}-rg (e.g. teknologi-eur1-tst-app-b-rg)
-func resourceGroupName(appName, env string) string {
-	return fmt.Sprintf("teknologi-eur1-%s-%s-rg", env, appName)
-}
-
-// computeStorageAccountName is the legacy naming rule used only to locate
-// an existing request's UID reservation.
-func computeStorageAccountName(appName, env string) string {
-	re := regexp.MustCompile(`[^a-z0-9]`)
-	clean := func(s string) string { return re.ReplaceAllString(strings.ToLower(s), "") }
-	name := "tek" + clean(appName) + clean(env) + "sa"
-	if len(name) > 24 {
-		name = name[:24]
-	}
-	return name
-}
-
-// computeVaultName is the legacy naming rule used only to locate
-// an existing request's UID reservation.
-func computeVaultName(appName, env string) string {
-	re := regexp.MustCompile(`[^a-z0-9]`)
-	clean := func(s string) string { return re.ReplaceAllString(strings.ToLower(s), "") }
-	name := "kv" + clean(appName) + clean(env)
-	if len(name) > 24 {
-		name = name[:24]
-	}
-	return name
-}
-
-func buildXResourceGroup(req Request, rgName string) map[string]interface{} {
-	return map[string]interface{}{
-		"apiVersion": "platform.teknologi.io/v1alpha1",
-		"kind":       "XResourceGroup",
-		"metadata": map[string]interface{}{
-			"name": rgName,
-			"annotations": map[string]string{
-				"argocd.argoproj.io/sync-wave": "1",
-			},
-		},
-		"spec": map[string]interface{}{
-			"location": req.Spec.Location,
-		},
-	}
-}
-
-func buildXNamespace(req Request) map[string]interface{} {
-	nsName := fmt.Sprintf("%s-%s", req.Spec.AppName, req.Spec.Environment)
-	return map[string]interface{}{
-		"apiVersion": "platform.teknologi.io/v1alpha1",
-		"kind":       "XNamespace",
-		"metadata": map[string]interface{}{
-			"name": nsName,
-			"annotations": map[string]string{
-				"argocd.argoproj.io/sync-wave": "2",
-			},
-		},
-		"spec": map[string]interface{}{
-			"namespaceName":     nsName,
-			"environment":       req.Spec.Environment,
-			"networkVisibility": "private",
-		},
-	}
-}
-
-func buildPrivateNetworkPolicy(req Request) map[string]interface{} {
-	nsName := fmt.Sprintf("%s-%s", req.Spec.AppName, req.Spec.Environment)
-	return map[string]interface{}{
-		"apiVersion": "networking.k8s.io/v1",
-		"kind":       "NetworkPolicy",
-		"metadata": map[string]interface{}{
-			"name":      "private-ingress",
-			"namespace": nsName,
-			"annotations": map[string]string{
-				"argocd.argoproj.io/sync-wave": "3",
-			},
-		},
-		"spec": map[string]interface{}{
-			"podSelector": map[string]interface{}{},
-			"policyTypes": []string{"Ingress"},
-			"ingress": []interface{}{
-				map[string]interface{}{
-					"from": []interface{}{map[string]interface{}{"podSelector": map[string]interface{}{}}},
-				},
-			},
-		},
-	}
-}
-
-func buildXKeyVault(req Request, rgName, tenantID, vaultName string) map[string]interface{} {
-	return map[string]interface{}{
-		"apiVersion": "platform.teknologi.io/v1alpha1",
-		"kind":       "XKeyVault",
-		"metadata": map[string]interface{}{
-			"name": fmt.Sprintf("kv-%s-%s", req.Spec.AppName, req.Spec.Environment),
-			"annotations": map[string]string{
-				"argocd.argoproj.io/sync-wave": "2",
-			},
-		},
-		"spec": map[string]interface{}{
-			"appName":           req.Spec.AppName,
-			"tenantId":          tenantID,
-			"environment":       req.Spec.Environment,
-			"location":          req.Spec.Location,
-			"resourceGroupName": rgName,
-			"vaultName":         vaultName,
-		},
-	}
-}
-
-func buildXStorageAccount(req Request, rgName, saName string) map[string]interface{} {
-	return map[string]interface{}{
-		"apiVersion": "platform.teknologi.io/v1alpha1",
-		"kind":       "XStorageAccount",
-		"metadata": map[string]interface{}{
-			"name": fmt.Sprintf("sa-%s-%s", req.Spec.AppName, req.Spec.Environment),
-			"annotations": map[string]string{
-				"argocd.argoproj.io/sync-wave": "2",
-			},
-		},
-		"spec": map[string]interface{}{
-			"appName":            req.Spec.AppName,
-			"environment":        req.Spec.Environment,
-			"storageAccountName": saName,
-			"location":           req.Spec.Location,
-			"resourceGroupName":  rgName,
-		},
-	}
-}
-
-func writeYAML(path string, v interface{}) error {
-	data, err := yaml.Marshal(v)
-	if err != nil {
-		return fmt.Errorf("marshal %s: %w", path, err)
-	}
-	return ioutil.WriteFile(path, data, 0644)
 }
 
 // writeWatcherStatus records the durable approval record. It always writes

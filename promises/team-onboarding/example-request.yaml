@@ -11,6 +11,8 @@ spec:
   environment: dev
   location: westeurope
   resources:
-    namespace: true
-    keyvault: false
+    namespace: true            # mandatory
+    resourceGroup: true        # new group teknologi-eur1-dev-app-b-rg ...
+    # existingResourceGroup: teknologi-eur1-dev-platform-rg   # ... or an existing one, not both
+    keyvault: false            # keyvault and storageAccount need one of the two groups
     storageAccount: false

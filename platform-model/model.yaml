@@ -55,6 +55,10 @@ promises:
   team-onboarding:
     resource: teamonboardingrequests
     requesters: [platform, product]
+    # The watcher creates one request per resource, for the Promise that owns it.
+    pipeline:
+      serviceAccount: team-onboarding-resource-configure-pr-watcher
+      creates: [namespacerequests, resourcegrouprequests, keyvaultrequests, storageaccountrequests]
   # Platform only: Product and Research get a new group through their own Key
   # Vault, Storage Account or onboarding request (a pipeline creates it).
   resource-group:

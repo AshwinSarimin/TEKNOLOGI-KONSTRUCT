@@ -66,12 +66,16 @@ func unapproved(state, url string) map[string]interface{} {
 // approvedAt are omitted: the already-onboarded fast path has no merge to
 // attribute.
 func approvedStatus(req Request, approvedBy, approvedAt string) map[string]interface{} {
-	return approvalStatus(req, "provisioning", Approval{
+	s := approvalStatus(req, "provisioning", Approval{
 		State:      approvalApproved,
 		URL:        req.Status.Approval.URL,
 		ApprovedBy: approvedBy,
 		ApprovedAt: approvedAt,
 	})
+	if len(req.Status.Children) > 0 {
+		s["children"] = req.Status.Children
+	}
+	return s
 }
 
 // rejectedStatus is written by the watcher when the approval PR was closed

@@ -13,6 +13,10 @@ type Request struct {
 		Namespace  string `yaml:"namespace"`
 		UID        string `yaml:"uid"`
 		Generation int64  `yaml:"generation"`
+		// Labels and Annotations carry the business unit and the owner that the
+		// admission policy and the broker stamp on the request; the children copy them.
+		Labels      map[string]string `yaml:"labels"`
+		Annotations map[string]string `yaml:"annotations"`
 		// CreationTimestamp is the resource's own creation time, always present on
 		// the live object /kratix/input/object.yaml is rendered from (Kratix's
 		// reader init container re-fetches the resource fresh on every pipeline
@@ -37,6 +41,9 @@ type Request struct {
 	// configure survives into the Approved status (each stage is a fresh Job).
 	Status struct {
 		Approval Approval `yaml:"approval"`
+		// Children is set by the watcher after it created the requests; it is
+		// written to the status, never read back.
+		Children []string `yaml:"-"`
 	} `yaml:"status"`
 }
 
@@ -44,6 +51,10 @@ type Resources struct {
 	Namespace      bool `yaml:"namespace"`
 	KeyVault       bool `yaml:"keyvault"`
 	StorageAccount bool `yaml:"storageAccount"`
+	// ResourceGroup creates a new group teknologi-eur1-{env}-{appName}-rg;
+	// ExistingResourceGroup names one that exists. Not both.
+	ResourceGroup         bool   `yaml:"resourceGroup"`
+	ExistingResourceGroup string `yaml:"existingResourceGroup"`
 }
 
 func getEnv(key, def string) string {

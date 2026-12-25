@@ -63,17 +63,36 @@ spec:
                     default: westeurope
                   resources:
                     type: object
-                    description: "Which resources to provision"
+                    description: "What the team gets. After approval a request is created for each, in its own Promise."
+                    default: {namespace: true, resourceGroup: false, existingResourceGroup: "", keyvault: false, storageAccount: false}
                     properties:
                       namespace:
                         type: boolean
                         default: true
+                        description: "Kubernetes namespace {appName}-{environment}. Mandatory."
+                      resourceGroup:
+                        type: boolean
+                        default: false
+                        description: "Create a new Azure resource group teknologi-eur1-{environment}-{appName}-rg. Needed for a Key Vault or Storage Account unless existingResourceGroup is set."
+                      existingResourceGroup:
+                        type: string
+                        default: ""
+                        description: "Full name of an existing resource group (teknologi-eur1-{environment}-{name}-rg) for the Key Vault and Storage Account. Not together with resourceGroup."
                       keyvault:
                         type: boolean
                         default: false
                       storageAccount:
                         type: boolean
                         default: false
+                    x-kubernetes-validations:
+                    - rule: "self.namespace"
+                      message: "resources.namespace must be true: every team gets a namespace"
+                    - rule: "!(self.resourceGroup && self.existingResourceGroup != '')"
+                      message: "choose either resources.resourceGroup (new) or resources.existingResourceGroup, not both"
+                    - rule: "!(self.keyvault || self.storageAccount) || self.resourceGroup || self.existingResourceGroup != ''"
+                      message: "a Key Vault or Storage Account needs a resource group: set resources.resourceGroup or resources.existingResourceGroup"
+                    - rule: "self.existingResourceGroup == '' || self.existingResourceGroup.matches('^teknologi-eur1-(dev|tst|acc|prd)-[a-z][a-z0-9]*(-[a-z0-9]+)*-rg$')"
+                      message: "existingResourceGroup must look like teknologi-eur1-{environment}-{name}-rg"
               status:
                 type: object
                 x-kubernetes-preserve-unknown-fields: true
@@ -110,9 +129,9 @@ spec:
   - matchLabels:
       kratix.destination: "true"
 
-  # The XResourceGroup XRD and Composition are delivered by the resource-group
-  # Promise (it must be installed: this Promise still writes XResourceGroup
-  # manifests until it composes requests instead).
+  # This Promise writes no XR itself: after approval its pr-watcher creates
+  # a request for each resource (NamespaceRequest, ResourceGroupRequest,
+  # KeyVaultRequest, StorageAccountRequest), so those Promises must be installed.
   workflows:
     resource:
       configure:
