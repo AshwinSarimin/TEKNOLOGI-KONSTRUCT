@@ -66,7 +66,11 @@ it.each([
       user([]),
     );
     expect(decision).toEqual(
-      expectedRestrictions(resourceType, ['features-only', 'platform-only']),
+      expectedRestrictions(resourceType, [
+        'features-only',
+        'product-platform',
+        'platform-only',
+      ]),
     );
   },
 );
@@ -76,29 +80,35 @@ it('fails closed when no user identity is supplied', async () => {
   expect(decision).toEqual(
     expectedRestrictions('scaffolder-template', [
       'features-only',
+      'product-platform',
       'platform-only',
     ]),
   );
 });
 
 it.each([
-  { groups: ['product'], denied: 'platform-only' },
-  { groups: ['research'], denied: 'platform-only' },
-  { groups: ['platform-core'], denied: 'features-only' },
+  { groups: ['product'], denied: ['platform-only'] },
+  { groups: ['research'], denied: ['product-platform', 'platform-only'] },
 ])('restricts only $denied for $groups', async ({ groups, denied }) => {
   const decision = await new PlatformPermissionPolicy().handle(
     scaffolderRead,
     user(groups),
   );
-  expect(decision).toEqual(
-    expectedRestrictions('scaffolder-template', [denied]),
+  expect(decision).toEqual(expectedRestrictions('scaffolder-template', denied));
+});
+
+it('allows a member of the platform group everything', async () => {
+  const decision = await new PlatformPermissionPolicy().handle(
+    scaffolderRead,
+    user(['platform']),
   );
+  expect(decision).toEqual({ result: AuthorizeResult.ALLOW });
 });
 
 it('allows a member of both authorized groups', async () => {
   const decision = await new PlatformPermissionPolicy().handle(
     scaffolderRead,
-    user(['product', 'platform-core']),
+    user(['product', 'platform']),
   );
   expect(decision).toEqual({ result: AuthorizeResult.ALLOW });
 });

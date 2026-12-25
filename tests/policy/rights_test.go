@@ -1,0 +1,80 @@
+// Tests for the rights matrix: which Entra group may create which request
+// kind in kratix-workloads (the <promise>-requester RoleBindings in
+// promises/*/rbac.yaml). envtest runs a real kube-apiserver with RBAC, and a
+// SubjectAccessReview asks it, so no request has to be created.
+//
+// Run like the admission tests (see admission_test.go).
+package policy
+
+import (
+	"context"
+	"testing"
+
+	authorizationv1 "k8s.io/api/authorization/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes"
+)
+
+const (
+	groupResearch = "oidc:ee30e4b0-08d2-4327-9ad2-f16d7fda862e"
+	// The removed Commerce group must not match any binding any more.
+	groupCommerceRemoved = "oidc:e09d0b83-07d9-405b-b9de-ee6b79478fe9"
+)
+
+var rightsManifests = []string{
+	"tenants/platform/kratix/base/configs/workload/namespace.yaml",
+	"promises/namespace/rbac.yaml",
+	"promises/keyvault/rbac.yaml",
+	"promises/storage-account/rbac.yaml",
+	"promises/storage-account-terraform/rbac.yaml",
+	"promises/team-onboarding/rbac.yaml",
+}
+
+func TestRightsMatrix(t *testing.T) {
+	h := startEnv(t, rightsManifests...)
+	clientset, err := kubernetes.NewForConfig(h.cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	groups := map[string]string{
+		"platform": groupPlatform, "product": groupProduct, "research": groupResearch,
+		"commerce (removed)": groupCommerceRemoved,
+	}
+	// request kind -> business units that may create it (Architecture.md Team Model)
+	matrix := map[string][]string{
+		"namespacerequests":               {"platform", "product", "research"},
+		"keyvaultrequests":                {"platform", "product", "research"},
+		"storageaccountrequests":          {"platform", "product"},
+		"storageaccountterraformrequests": {"platform"},
+		"teamonboardingrequests":          {"platform", "product"},
+	}
+
+	for plural := range requestKinds {
+		allowedFor := map[string]bool{}
+		for _, g := range matrix[plural] {
+			allowedFor[g] = true
+		}
+		for name, gid := range groups {
+			t.Run(plural+"/"+name, func(t *testing.T) {
+				sar := &authorizationv1.SubjectAccessReview{
+					Spec: authorizationv1.SubjectAccessReviewSpec{
+						User:   "oidc:someone@x",
+						Groups: []string{gid},
+						ResourceAttributes: &authorizationv1.ResourceAttributes{
+							Namespace: requestNamespace, Verb: "create",
+							Group: "marketplace.kratix.io", Resource: plural,
+						},
+					},
+				}
+				res, err := clientset.AuthorizationV1().SubjectAccessReviews().Create(context.Background(), sar, metav1.CreateOptions{})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if res.Status.Allowed != allowedFor[name] {
+					t.Fatalf("create %s as %s: allowed=%v, want %v", plural, name, res.Status.Allowed, allowedFor[name])
+				}
+			})
+		}
+	}
+}

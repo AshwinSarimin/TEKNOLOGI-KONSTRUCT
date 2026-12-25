@@ -10,7 +10,7 @@ metadata:
     - platform
     - kratix
 spec:
-  owner: group:platform-core
+  owner: group:platform
   type: resource
 
   parameters:
@@ -35,7 +35,7 @@ spec:
           title: Business unit
           type: string
           description: Business unit that owns this request. Shown in the Headlamp business-unit view.
-          enum: [platform-core, product, research, commerce]
+          enum: [platform, product, research]
         networkVisibility:
           title: Network Visibility
           type: string

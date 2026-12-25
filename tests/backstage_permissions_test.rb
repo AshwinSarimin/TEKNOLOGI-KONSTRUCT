@@ -4,7 +4,8 @@ require 'yaml'
 class BackstagePermissionsTest < Minitest::Test
   RESTRICTED = {
     'keyvault-request' => 'features-only',
-    'storage-account-request' => 'platform-only'
+    'storage-account-request' => 'product-platform',
+    'onboarding-wizard' => 'product-platform'
   }.freeze
 
   def test_restricted_templates_tag_every_parameter_and_step_for_scaffolder_authorization

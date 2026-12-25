@@ -39,8 +39,8 @@ const (
 	buLabel          = "teknologi.io/business-unit"
 	policyName       = "konstruct-request-admission"
 
-	groupPlatformCore = "oidc:f9863138-c260-46b4-bd2e-6f1525df9b15"
-	groupCommerce     = "oidc:e09d0b83-07d9-405b-b9de-ee6b79478fe9"
+	groupPlatform = "oidc:f9863138-c260-46b4-bd2e-6f1525df9b15"
+	groupProduct  = "oidc:3d9e6a13-c479-4d12-8f85-38b1ccb8236b"
 )
 
 var namespaceRequests = schema.GroupVersionResource{
@@ -107,9 +107,9 @@ type user struct {
 }
 
 var (
-	commerceUser     = user{"oidc:alice@x", []string{groupCommerce}}
-	platformCoreUser = user{"oidc:carol@x", []string{groupPlatformCore}}
-	backstageSA      = user{"system:serviceaccount:backstage:default", nil}
+	productUser  = user{"oidc:alice@x", []string{groupProduct}}
+	platformUser = user{"oidc:carol@x", []string{groupPlatform}}
+	backstageSA  = user{"system:serviceaccount:backstage:default", nil}
 )
 
 type harness struct {
@@ -244,11 +244,11 @@ func isDenialBy(err error, policy string) bool {
 // parameterNotFoundAction denies with a "no params found" message instead.
 func (h *harness) waitForPolicy(t *testing.T) {
 	t.Helper()
-	client := h.as(t, commerceUser)
+	client := h.as(t, productUser)
 	deadline := time.Now().Add(30 * time.Second)
 	for i := 0; ; i++ {
 		name := fmt.Sprintf("probe-%d", i)
-		_, err := client.Create(context.Background(), request(name, "oidc:bob@x", "commerce"), metav1.CreateOptions{})
+		_, err := client.Create(context.Background(), request(name, "oidc:bob@x", "product"), metav1.CreateOptions{})
 		if isPolicyDenial(err) && strings.Contains(err.Error(), "request-owner") {
 			return
 		}
@@ -275,23 +275,23 @@ func TestRequestAdmission(t *testing.T) {
 		allowed bool
 		message string // denial message must contain this
 	}{
-		{name: "owner and bu match", as: commerceUser, owner: commerceUser.name, bu: "commerce", allowed: true},
-		{name: "wrong owner", as: commerceUser, owner: "oidc:bob@x", bu: "commerce", message: "request-owner"},
-		{name: "bu not member", as: commerceUser, owner: commerceUser.name, bu: "product", message: "business-unit"},
-		{name: "missing bu label", as: commerceUser, owner: commerceUser.name, bu: "", message: "business-unit"},
-		{name: "unknown bu", as: commerceUser, owner: commerceUser.name, bu: "finance", message: "business-unit"},
-		{name: "platform core any bu", as: platformCoreUser, owner: platformCoreUser.name, bu: "research", allowed: true},
+		{name: "owner and bu match", as: productUser, owner: productUser.name, bu: "product", allowed: true},
+		{name: "wrong owner", as: productUser, owner: "oidc:bob@x", bu: "product", message: "request-owner"},
+		{name: "bu not member", as: productUser, owner: productUser.name, bu: "research", message: "business-unit"},
+		{name: "missing bu label", as: productUser, owner: productUser.name, bu: "", message: "business-unit"},
+		{name: "unknown bu", as: productUser, owner: productUser.name, bu: "finance", message: "business-unit"},
+		{name: "platform any bu", as: platformUser, owner: platformUser.name, bu: "research", allowed: true},
 		{
-			name: "bu change on update", as: commerceUser, owner: commerceUser.name, bu: "commerce",
+			name: "bu change on update", as: productUser, owner: productUser.name, bu: "product",
 			update: func(o *unstructured.Unstructured) {
 				labels := o.GetLabels()
-				labels[buLabel] = "product"
+				labels[buLabel] = "research"
 				o.SetLabels(labels)
 			},
 			message: "business-unit",
 		},
 		{
-			name: "owner change on update", as: commerceUser, owner: commerceUser.name, bu: "commerce",
+			name: "owner change on update", as: productUser, owner: productUser.name, bu: "product",
 			update: func(o *unstructured.Unstructured) {
 				o.SetAnnotations(map[string]string{ownerAnnotation: "oidc:bob@x"})
 			},

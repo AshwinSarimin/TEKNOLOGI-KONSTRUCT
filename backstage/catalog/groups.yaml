@@ -10,23 +10,22 @@ spec:
     displayName: Platform Engineering
     email: platform@teknologi.nl
   children:
-    - platform-core
+    - platform
     - product
     - research
-    - commerce
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
-  name: platform-core
+  name: platform
   namespace: default
   description: Core platform tooling, developer experience, GitOps infrastructure, and Kratix orchestration
   annotations:
-    backstage.io/kubernetes-id: platform-core
+    backstage.io/kubernetes-id: platform
 spec:
   type: team
   profile:
-    displayName: Platform Core
+    displayName: Platform
     email: platform-core@teknologi.nl
   parent: platform-engineering
   children: []
@@ -70,46 +69,6 @@ spec:
     - sara-bergman
 ---
 apiVersion: backstage.io/v1alpha1
-kind: Group
-metadata:
-  name: commerce
-  namespace: default
-  # Fixes the EntityRelationWarning seen on onboarded-team pages (2026-07-27):
-  # team-onboarding's businessUnit enum ([platform-core, commerce, product, research]) sets
-  # spec.parent to the literal value "commerce" for every onboarded team under
-  # that business unit, but no group:default/commerce existed — only the specific
-  # commerce-ecommerce team did. "commerce" is the parent business unit; multiple
-  # specific commerce teams (commerce-ecommerce and any future ones) roll up into
-  # it as children.
-  description: Business-unit parent for teams onboarded with businessUnit=commerce
-spec:
-  type: business-unit
-  profile:
-    displayName: Commerce
-    email: commerce@teknologi.nl
-  parent: platform-engineering
-  children:
-    - commerce-ecommerce
----
-apiVersion: backstage.io/v1alpha1
-kind: Group
-metadata:
-  name: commerce-ecommerce
-  namespace: default
-  description: Stream-aligned team — eCommerce, consumer of platform capabilities
-  annotations:
-    backstage.io/kubernetes-id: commerce-ecommerce
-spec:
-  type: team
-  profile:
-    displayName: Commerce eCommerce
-    email: commerce-ecommerce@teknologi.nl
-  parent: commerce
-  children: []
-  members:
-    - kai-lindqvist
----
-apiVersion: backstage.io/v1alpha1
 kind: User
 metadata:
   name: ashwin-sarimin
@@ -128,7 +87,7 @@ spec:
     displayName: Ashwin Sarimin
     email: ashwin.sarimin@teknologi.nl
   memberOf:
-    - platform-core
+    - platform
 ---
 apiVersion: backstage.io/v1alpha1
 kind: User
@@ -153,15 +112,3 @@ spec:
     email: sara.bergman@teknologi.nl
   memberOf:
     - research
----
-apiVersion: backstage.io/v1alpha1
-kind: User
-metadata:
-  name: kai-lindqvist
-  namespace: default
-spec:
-  profile:
-    displayName: Kai Lindqvist
-    email: kai.lindqvist@teknologi.nl
-  memberOf:
-    - commerce-ecommerce

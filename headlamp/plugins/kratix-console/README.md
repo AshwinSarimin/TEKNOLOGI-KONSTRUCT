@@ -24,7 +24,7 @@ see and create.
 
 - Requests carry a business unit label and an owner annotation.
 - A ConfigMap in the request namespace maps each business unit (key) to the group
-  name its members carry (value), for example `commerce: "oidc:<group-object-id>"`.
+  name its members carry (value), for example `product: "oidc:<group-object-id>"`.
 - Promises that need approval write `status.approval` on the request:
   `state` (`Pending`, `Approved` or `Rejected`), and optionally `url`,
   `approvedBy` and `approvedAt`.

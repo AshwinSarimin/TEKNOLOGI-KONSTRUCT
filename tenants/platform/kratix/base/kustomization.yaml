@@ -15,4 +15,3 @@ resources:
   - configs/workload/ownership-rbac.yaml
   - configs/workload/business-unit-groups.yaml
   - configs/workload/request-admission-policy.yaml
-  - configs/workload/commerce-resource-policy.yaml
